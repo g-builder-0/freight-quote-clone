@@ -30,6 +30,25 @@ Details, rules and worked examples are in the slice specs in `docs/slices/`.
 
 A test fails if the committed file does not match what the code produces now.
 
+## The front end (`frontend/`)
+A React, TypeScript and Vite app that talks to the API. So far it has one placeholder page that shows the API's shipment limits; the real screens come next.
+
+You need Node 22.22 or newer (Node 26 was used) and the back end running. In two terminals:
+
+1. In the project folder: `python manage.py runserver`
+2. In `frontend/`: `npm ci` (once), then `npm run dev`, and open the address it prints (normally http://localhost:5173).
+
+The dev server forwards `/api` to Django on port 8000, so no CORS setup is needed. On Windows PowerShell, if it says scripts are disabled, type `npm.cmd` instead of `npm`.
+
+Other commands, run in `frontend/`:
+- `npm test` runs the tests.
+- `npm run typecheck` checks the TypeScript, including calls to the API.
+- `npm run lint` runs the linter.
+- `npm run build` makes a production build.
+- `npm run generate:types` rebuilds `src/api/schema.d.ts` from `docs/openapi.yaml`.
+
+`src/api/schema.d.ts` is generated and committed, so a fresh clone builds with no extra step. Do not edit it by hand: after the API description changes, run `npm run generate:types` and commit the result. A test fails if it is out of date. Only `src/api/client.ts` uses the request library, and a test checks that too.
+
 ## Known simplifications (on purpose)
 - Tariffs are invented and illustrative (3 carriers, 5 weight breaks), not real carrier rates.
 - Zone factor is 1.00 + 0.10 per difference in the first ZIP digit.
@@ -41,4 +60,4 @@ A test fails if the committed file does not match what the code produces now.
 - No reweigh or reclassification adjustment after booking.
 - Per-request quote history is unpaginated (3 quotes per click); pagination belongs on a future "all my quotes" list.
 - Bookings: the bill of lading has no payment terms and no PDF form; a booking cannot be edited (only cancelled); no reweigh adjustment; no tracking statuses beyond `booked` and `cancelled` (Slice 4).
-- No authentication yet.
+- No authentication yet: anyone who knows or guesses a record's number can read or cancel it. This is fine for a local demo and not safe for real use (see `docs/decisions.md`).

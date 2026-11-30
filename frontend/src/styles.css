@@ -1,0 +1,78 @@
+/* Style A (trade desk). Values from docs/slices/slice_05_design_direction.md.
+   Error, warning and success colors are not chosen yet. */
+:root {
+  --navy: #12284c;
+  --blue: #1b5faa;
+  --text: #14213d;
+  --text-secondary: #3b4a63;
+  --border: #c9d3e0;
+  --border-row: #e1e7ef;
+  --panel-heading: #eef2f7;
+  --panel-subtle: #f6f8fb;
+  --tag-bg: #ddebfa;
+  --tag-text: #0c3b73;
+  --page-bg: #ffffff;
+
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --size-body: 14px;
+  --size-table-heading: 12px;
+  --size-button: 13px;
+  --size-heading: 20px;
+  --weight-normal: 400;
+  --weight-medium: 500;
+
+  --radius: 5px;
+  --panel-padding: 14px;
+  --row-padding: 10px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page-bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--size-body);
+  font-weight: var(--weight-normal);
+}
+
+.site-header {
+  background: var(--navy);
+  color: #ffffff;
+  padding: var(--panel-padding) 20px;
+  font-size: var(--size-heading);
+  font-weight: var(--weight-medium);
+}
+
+.page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--panel-padding);
+}
+
+.panel h1 {
+  margin: 0 0 var(--row-padding);
+  font-size: var(--size-heading);
+  font-weight: var(--weight-medium);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-secondary);
+}
+
+.rows li {
+  padding: var(--row-padding) 0;
+  border-top: 1px solid var(--border-row);
+}

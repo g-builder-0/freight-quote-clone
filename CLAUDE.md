@@ -16,6 +16,9 @@ Human runs these in the PyCharm venv on Windows. The agent's Linux workspace use
 - Lint: `ruff check .` and format check `ruff format --check .` (config in ruff.toml)
 - Definition of done for any step: `python manage.py test` AND `ruff check .` both pass.
 - API schema: `docs/openapi.yaml` is generated, never edited by hand. After any change that affects the API (a view, a serializer, a limit, a status code), regenerate it with `python manage.py spectacular --file docs/openapi.yaml` and commit it with the change. A test fails if it is out of date.
+- Front end (`frontend/`, React + TypeScript + Vite; run in `frontend/`; on Windows PowerShell use `npm.cmd` if scripts are blocked): `npm ci`, `npm run dev` (proxies `/api` to Django on port 8000), `npm run build`, `npm run typecheck`, `npm run lint`, `npm test`.
+- Front-end types: `frontend/src/api/schema.d.ts` is generated from `docs/openapi.yaml` and committed; never edit it by hand. After `docs/openapi.yaml` changes, run `npm run generate:types` and commit the result. A test fails if it is out of date.
+- Front-end rules: only `frontend/src/api/client.ts` may import the request library (a test enforces it); screens call small hooks (such as `useLimits`), never the client directly; every dependency is pinned to an exact version; styling is plain CSS with the Style A variables in `frontend/src/styles.css` (see `docs/slices/slice_05_design_direction.md`).
 
 ## Workflow rules
 - Work in vertical slices; start each slice in plan mode and wait for approval before coding.
