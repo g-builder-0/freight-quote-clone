@@ -1,5 +1,6 @@
 /* Style A (trade desk). Values from docs/slices/slice_05_design_direction.md.
-   Error, warning and success colors are not chosen yet. */
+   Error color chosen with screen 1 (checked against WCAG AA, 4.5:1 for normal text):
+   #b3261e on white 6.54:1, on --panel-subtle 6.14:1. Warning and success are not chosen yet. */
 :root {
   --navy: #12284c;
   --blue: #1b5faa;
@@ -12,6 +13,7 @@
   --tag-bg: #ddebfa;
   --tag-text: #0c3b73;
   --page-bg: #ffffff;
+  --error: #b3261e;
 
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --size-body: 14px;
@@ -75,4 +77,214 @@ body {
 .rows li {
   padding: var(--row-padding) 0;
   border-top: 1px solid var(--border-row);
+}
+
+/* Quote form (screen 1) */
+.form fieldset {
+  min-width: 0;
+  margin: 0 0 var(--panel-padding);
+  padding: var(--panel-padding);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.form legend {
+  padding: 0 6px;
+  font-weight: var(--weight-medium);
+}
+
+.form .panel + .panel,
+.form .panel + .actions {
+  margin-top: var(--panel-padding);
+}
+
+.field {
+  margin-bottom: var(--row-padding);
+}
+
+.field label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text-secondary);
+  font-size: var(--size-table-heading);
+  font-weight: var(--weight-medium);
+}
+
+.field.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.field.check label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--text);
+  font-size: var(--size-body);
+  font-weight: var(--weight-normal);
+}
+
+.control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.control input,
+.control select {
+  flex: 1;
+  min-width: 0;
+}
+
+input[type="text"],
+input[type="date"],
+select {
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #ffffff;
+  color: var(--text);
+  font: inherit;
+}
+
+input[aria-invalid="true"],
+select[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.suffix {
+  color: var(--text-secondary);
+}
+
+.field-error {
+  margin: 4px 0 0;
+  color: var(--error);
+  font-size: var(--size-table-heading);
+}
+
+.notice {
+  margin: 0 0 var(--row-padding);
+  padding: var(--row-padding);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel-subtle);
+  color: var(--text);
+}
+
+.hint {
+  margin: 4px 0 var(--row-padding);
+  color: var(--text-secondary);
+}
+
+button {
+  padding: 8px 16px;
+  border: 1px solid var(--blue);
+  border-radius: var(--radius);
+  background: var(--blue);
+  color: #ffffff;
+  font: inherit;
+  font-size: var(--size-button);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+button.secondary {
+  background: #ffffff;
+  color: var(--blue);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
+}
+
+.actions {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--row-padding);
+}
+
+.help {
+  display: inline-block;
+}
+
+.form fieldset > .help {
+  float: right;
+  margin-bottom: 4px;
+}
+
+.help-button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--tag-bg);
+  color: var(--tag-text);
+  border-color: var(--tag-bg);
+}
+
+.help-box {
+  position: fixed;
+  z-index: 10;
+  top: 25%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(340px, 90vw);
+  padding: var(--panel-padding);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #ffffff;
+  box-shadow: 0 4px 12px rgb(18 40 76 / 20%);
+}
+
+.help-box p {
+  margin: 0 0 var(--row-padding);
+}
+
+.line-items {
+  margin: 0 0 var(--row-padding);
+  padding-left: 18px;
+}
+
+.estimate h2 {
+  margin: 0 0 var(--row-padding);
+  font-size: 16px;
+  font-weight: var(--weight-medium);
+}
+
+.estimate-row {
+  display: flex;
+  align-items: center;
+  gap: var(--row-padding);
+}
+
+.estimate-row .carrier {
+  flex: 1;
+}
+
+.estimate-row .total {
+  font-weight: var(--weight-medium);
+}
+
+@media (min-width: 640px) {
+  .form .item .field {
+    display: inline-block;
+    width: 48%;
+    margin-right: 2%;
+    vertical-align: top;
+  }
+
+  .form .item .field.check {
+    display: flex;
+    width: auto;
+  }
 }

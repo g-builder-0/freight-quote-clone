@@ -31,7 +31,9 @@ Details, rules and worked examples are in the slice specs in `docs/slices/`.
 A test fails if the committed file does not match what the code produces now.
 
 ## The front end (`frontend/`)
-A React, TypeScript and Vite app that talks to the API. So far it has one placeholder page that shows the API's shipment limits; the real screens come next.
+A React, TypeScript and Vite app that talks to the API. So far it has the quote request form: page 1 asks for the pickup and delivery details and page 2 for the items, with a suggested freight class and a price estimate that update as you type. "Get quotes" creates the quote request and its quotes and moves on to a placeholder where the quotes screen will go. The other screens come next. The form's design is in `docs/slices/slice_05_screen_1_quote_form.md`.
+
+Before the first run, create the database tables once with `python manage.py migrate`.
 
 You need Node 22.22 or newer (Node 26 was used) and the back end running. In two terminals:
 
