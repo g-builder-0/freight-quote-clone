@@ -21,6 +21,14 @@ Details, rules and worked examples are in the slice specs in `docs/slices/`.
 | `POST /api/class-preview/` | Density and suggested class for one unit; saves nothing. |
 | `GET /api/limits/` | The size, weight and text-length limits the API enforces, for counters and messages. |
 | `POST /api/price-preview/` | One estimated price per carrier, with its line items and transit days, for a shipment; saves nothing. |
+| `GET /api/schema/` | The OpenAPI description of this API (YAML by default, JSON with `?format=json`). |
+
+## The API description (OpenAPI schema)
+`docs/openapi.yaml` describes every endpoint above: its paths, request and response shapes, required fields, length limits and error responses. The front end builds its types from this file. It is generated, so do not edit it by hand. After changing anything that affects the API, regenerate it and commit it with the change:
+
+`python manage.py spectacular --file docs/openapi.yaml`
+
+A test fails if the committed file does not match what the code produces now.
 
 ## Known simplifications (on purpose)
 - Tariffs are invented and illustrative (3 carriers, 5 weight breaks), not real carrier rates.

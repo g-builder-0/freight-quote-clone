@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
+    "drf_spectacular",
     "quotes",
 ]
 
@@ -112,4 +113,18 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+}
+
+# The OpenAPI schema (Slice 5). The committed copy is docs/openapi.yaml; regenerate it with
+# `python manage.py spectacular --file docs/openapi.yaml`. A test fails if it is out of date.
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Freight Quote Clone API",
+    "VERSION": "1.0.0",
+    # GET /api/schema/ serves the schema but is not described in it.
+    "SERVE_INCLUDE_SCHEMA": False,
+    # The origin and destination location types share one list of choices: one enum, not two.
+    "ENUM_NAME_OVERRIDES": {
+        "LocationTypeEnum": "quotes.models.LocationType",
+    },
 }

@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -8,6 +9,19 @@ from .bill_of_lading import build_labels
 from .booking_service import BookingConflict, book_quote, cancel_booking
 from .models import Booking, BookingStatus, HandlingUnit, Quote, QuoteRequest
 from .pickup import PickupDateError
+from .schema_serializers import (
+    BAD_REQUEST,
+    CONFLICT,
+    NO_TARIFF,
+    NOT_FOUND,
+    BillOfLadingSerializer,
+    BookingBodySerializer,
+    CancelBodySerializer,
+    LabelsResponseSerializer,
+    LimitsSerializer,
+    PricePreviewResultSerializer,
+    QuotesResponseSerializer,
+)
 from .serializers import (
     BookingSerializer,
     ClassPreviewResultSerializer,
@@ -32,6 +46,10 @@ def quote_queryset():
     )
 
 
+@extend_schema_view(
+    create=extend_schema(responses={201: QuoteRequestSerializer, 400: BAD_REQUEST}),
+    retrieve=extend_schema(responses={200: QuoteRequestSerializer, 404: NOT_FOUND}),
+)
 class QuoteRequestViewSet(
     mixins.CreateModelMixin,
     mixins.RetrieveModelMixin,
@@ -46,6 +64,12 @@ class QuoteRequestViewSet(
     queryset = QuoteRequest.objects.prefetch_related("handling_units")
     serializer_class = QuoteRequestSerializer
 
+    @extend_schema(methods=["GET"], responses={200: QuotesResponseSerializer, 404: NOT_FOUND})
+    @extend_schema(
+        methods=["POST"],
+        request=None,
+        responses={201: QuotesResponseSerializer, 400: BAD_REQUEST, 404: NOT_FOUND, 503: NO_TARIFF},
+    )
     @action(detail=True, methods=["get", "post"], url_path="quotes")
     def quotes(self, request, pk=None):
         """POST: create one quote per carrier for this request, all in one transaction.
@@ -71,12 +95,19 @@ class QuoteRequestViewSet(
         return Response({"quotes": QuoteSerializer(quotes, many=True).data})
 
 
+@extend_schema_view(
+    retrieve=extend_schema(responses={200: QuoteSerializer, 404: NOT_FOUND}),
+)
 class QuoteViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     """Retrieve one quote with its line items. Quotes cannot be updated or deleted (405)."""
 
     queryset = quote_queryset()
     serializer_class = QuoteSerializer
 
+    @extend_schema(
+        request=BookingBodySerializer,
+        responses={201: BookingSerializer, 400: BAD_REQUEST, 404: NOT_FOUND, 409: CONFLICT},
+    )
     @action(detail=True, methods=["post"], url_path="bookings")
     def bookings(self, request, pk=None):
         """Book this quote. Body: shipper_contact, receiver_contact, optional special_instructions.
@@ -122,6 +153,9 @@ def _booking_input(data):
     return shipper, receiver, instructions, errors
 
 
+@extend_schema_view(
+    retrieve=extend_schema(responses={200: BookingSerializer, 404: NOT_FOUND}),
+)
 class BookingViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     """One booking, its bill of lading, its pallet labels, and cancellation.
 
@@ -132,11 +166,13 @@ class BookingViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     queryset = Booking.objects.select_related("quote")
     serializer_class = BookingSerializer
 
+    @extend_schema(responses={200: BillOfLadingSerializer, 404: NOT_FOUND})
     @action(detail=True, methods=["get"], url_path="bill-of-lading")
     def bill_of_lading(self, request, pk=None):
         """The bill of lading stored when the booking was made (no price or fees)."""
         return Response(self.get_object().bill_of_lading)
 
+    @extend_schema(responses={200: LabelsResponseSerializer, 404: NOT_FOUND, 409: CONFLICT})
     @action(detail=True, methods=["get"], url_path="labels")
     def labels(self, request, pk=None):
         """One label per physical unit, built from the stored bill of lading."""
@@ -148,6 +184,10 @@ class BookingViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
             )
         return Response({"labels": build_labels(booking.bill_of_lading)})
 
+    @extend_schema(
+        request=CancelBodySerializer,
+        responses={200: BookingSerializer, 400: BAD_REQUEST, 404: NOT_FOUND, 409: CONFLICT},
+    )
     @action(detail=True, methods=["post"], url_path="cancel")
     def cancel(self, request, pk=None):
         """Cancel a booked booking. Body: {"reason": "..."} (required, at most 200 characters)."""
@@ -170,6 +210,10 @@ class ClassPreviewView(APIView):
     `suggested_class` do the work; it is never saved and no quote request is touched.
     """
 
+    @extend_schema(
+        request=ClassPreviewSerializer,
+        responses={200: ClassPreviewResultSerializer, 400: BAD_REQUEST},
+    )
     def post(self, request):
         serializer = ClassPreviewSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -184,6 +228,7 @@ class LimitsView(APIView):
     the moment of the request, so the answer cannot disagree with the rules.
     """
 
+    @extend_schema(responses={200: LimitsSerializer})
     def get(self, request):
         minimum = models.MIN_UNIT_VALUE
         return Response(
@@ -210,6 +255,10 @@ class PricePreviewView(APIView):
     whose class is blank. No quote request, quote or booking is created.
     """
 
+    @extend_schema(
+        request=PricePreviewSerializer,
+        responses={200: PricePreviewResultSerializer, 400: BAD_REQUEST, 503: NO_TARIFF},
+    )
     def post(self, request):
         serializer = PricePreviewSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)

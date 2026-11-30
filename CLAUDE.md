@@ -15,6 +15,7 @@ Human runs these in the PyCharm venv on Windows. The agent's Linux workspace use
 - A slice is NOT finished until the full test suite passes.
 - Lint: `ruff check .` and format check `ruff format --check .` (config in ruff.toml)
 - Definition of done for any step: `python manage.py test` AND `ruff check .` both pass.
+- API schema: `docs/openapi.yaml` is generated, never edited by hand. After any change that affects the API (a view, a serializer, a limit, a status code), regenerate it with `python manage.py spectacular --file docs/openapi.yaml` and commit it with the change. A test fails if it is out of date.
 
 ## Workflow rules
 - Work in vertical slices; start each slice in plan mode and wait for approval before coding.

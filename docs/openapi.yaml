@@ -1,0 +1,1371 @@
+openapi: 3.0.3
+info:
+  title: Freight Quote Clone API
+  version: 1.0.0
+paths:
+  /api/bookings/{id}/:
+    get:
+      operationId: bookings_retrieve
+      description: |-
+        One booking, its bill of lading, its pallet labels, and cancellation.
+
+        Bookings cannot be updated or deleted except by cancelling (405). Errors: 400 for a bad body
+        (reported first), 404 for an unknown booking, 409 when the booking's state blocks the request.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this booking.
+        required: true
+      tags:
+      - bookings
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: No such record.
+  /api/bookings/{id}/bill-of-lading/:
+    get:
+      operationId: bookings_bill_of_lading_retrieve
+      description: The bill of lading stored when the booking was made (no price or
+        fees).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this booking.
+        required: true
+      tags:
+      - bookings
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillOfLading'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: No such record.
+  /api/bookings/{id}/cancel/:
+    post:
+      operationId: bookings_cancel_create
+      description: 'Cancel a booked booking. Body: {"reason": "..."} (required, at
+        most 200 characters).'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this booking.
+        required: true
+      tags:
+      - bookings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelBody'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CancelBody'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CancelBody'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: A problem with the request. An object keyed by field name;
+            each value is a list of messages, or for a contact an object keyed by
+            the contact's field names. A problem with the whole body is under `non_field_errors`.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: No such record.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: The record's state does not allow this.
+  /api/bookings/{id}/labels/:
+    get:
+      operationId: bookings_labels_retrieve
+      description: One label per physical unit, built from the stored bill of lading.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this booking.
+        required: true
+      tags:
+      - bookings
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LabelsResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: No such record.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: The record's state does not allow this.
+  /api/class-preview/:
+    post:
+      operationId: class_preview_create
+      description: |-
+        POST: density and suggested class for one unit's weight and dimensions (Slice 5).
+
+        Calculates only. The unit is built in memory so the model's own `density` and
+        `suggested_class` do the work; it is never saved and no quote request is touched.
+      tags:
+      - class-preview
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClassPreview'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ClassPreview'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ClassPreview'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClassPreviewResult'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: A problem with the request. An object keyed by field name;
+            each value is a list of messages, or for a contact an object keyed by
+            the contact's field names. A problem with the whole body is under `non_field_errors`.
+  /api/limits/:
+    get:
+      operationId: limits_retrieve
+      description: |-
+        GET: the limits the front end needs for counters and friendly messages (Slice 5).
+
+        Holds no numbers of its own: each value is read from the constant the validation uses, at
+        the moment of the request, so the answer cannot disagree with the rules.
+      tags:
+      - limits
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Limits'
+          description: ''
+  /api/price-preview/:
+    post:
+      operationId: price_preview_create
+      description: |-
+        POST: one price per carrier for a shipment, without saving anything (Slice 5).
+
+        Prices with the same function a real quote uses, so the two cannot disagree. The units are
+        built in memory (like the class preview) so the model's own suggested class prices a unit
+        whose class is blank. No quote request, quote or booking is created.
+      tags:
+      - price-preview
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PricePreview'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PricePreview'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PricePreview'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PricePreviewResult'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: A problem with the request. An object keyed by field name;
+            each value is a list of messages, or for a contact an object keyed by
+            the contact's field names. A problem with the whole body is under `non_field_errors`.
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: There is no current tariff version.
+  /api/quote-requests/:
+    get:
+      operationId: quote_requests_list
+      description: |-
+        Create, retrieve and list quote requests; create and list the quotes for one request.
+
+        The list is paginated (page size set in settings) and ordered newest first by the model.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - quote-requests
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedQuoteRequestList'
+          description: ''
+    post:
+      operationId: quote_requests_create
+      description: |-
+        Create, retrieve and list quote requests; create and list the quotes for one request.
+
+        The list is paginated (page size set in settings) and ordered newest first by the model.
+      tags:
+      - quote-requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/QuoteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/QuoteRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuoteRequest'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: A problem with the request. An object keyed by field name;
+            each value is a list of messages, or for a contact an object keyed by
+            the contact's field names. A problem with the whole body is under `non_field_errors`.
+  /api/quote-requests/{id}/:
+    get:
+      operationId: quote_requests_retrieve
+      description: |-
+        Create, retrieve and list quote requests; create and list the quotes for one request.
+
+        The list is paginated (page size set in settings) and ordered newest first by the model.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this quote request.
+        required: true
+      tags:
+      - quote-requests
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuoteRequest'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: No such record.
+  /api/quote-requests/{id}/quotes/:
+    get:
+      operationId: quote_requests_quotes_retrieve
+      description: |-
+        POST: create one quote per carrier for this request, all in one transaction.
+
+        GET: every quote ever made for this request, newest first (expired ones included).
+        Both return {"quotes": [...]}. POST needs no body.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this quote request.
+        required: true
+      tags:
+      - quote-requests
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuotesResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: No such record.
+    post:
+      operationId: quote_requests_quotes_create
+      description: |-
+        POST: create one quote per carrier for this request, all in one transaction.
+
+        GET: every quote ever made for this request, newest first (expired ones included).
+        Both return {"quotes": [...]}. POST needs no body.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this quote request.
+        required: true
+      tags:
+      - quote-requests
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuotesResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: A problem with the request. An object keyed by field name;
+            each value is a list of messages, or for a contact an object keyed by
+            the contact's field names. A problem with the whole body is under `non_field_errors`.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: No such record.
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: There is no current tariff version.
+  /api/quotes/{id}/:
+    get:
+      operationId: quotes_retrieve
+      description: Retrieve one quote with its line items. Quotes cannot be updated
+        or deleted (405).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this quote.
+        required: true
+      tags:
+      - quotes
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quote'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: No such record.
+  /api/quotes/{id}/bookings/:
+    post:
+      operationId: quotes_bookings_create
+      description: |-
+        Book this quote. Body: shipper_contact, receiver_contact, optional special_instructions.
+
+        Order: 404 for an unknown quote, then 400 for a bad body, then 409 for a state conflict.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this quote.
+        required: true
+      tags:
+      - quotes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingBody'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BookingBody'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BookingBody'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: A problem with the request. An object keyed by field name;
+            each value is a list of messages, or for a contact an object keyed by
+            the contact's field names. A problem with the whole body is under `non_field_errors`.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: No such record.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: The record's state does not allow this.
+components:
+  schemas:
+    BillOfLading:
+      type: object
+      description: The bill of lading stored with a booking. It shows no price and
+        no fees.
+      properties:
+        number:
+          type: string
+        booking_date:
+          type: string
+          format: date
+        pickup_date:
+          type: string
+          format: date
+        carrier:
+          $ref: '#/components/schemas/BillOfLadingCarrier'
+        shipper:
+          $ref: '#/components/schemas/BillOfLadingParty'
+        consignee:
+          $ref: '#/components/schemas/BillOfLadingParty'
+        units:
+          type: array
+          items:
+            $ref: '#/components/schemas/BillOfLadingUnit'
+        total_weight_lb:
+          type: integer
+        accessorials:
+          type: array
+          items:
+            type: string
+        special_instructions:
+          type: string
+      required:
+      - accessorials
+      - booking_date
+      - carrier
+      - consignee
+      - number
+      - pickup_date
+      - shipper
+      - special_instructions
+      - total_weight_lb
+      - units
+    BillOfLadingCarrier:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+      required:
+      - code
+      - name
+    BillOfLadingParty:
+      type: object
+      description: 'The shipper or the consignee: the contact plus the address copied
+        from the quote request.'
+      properties:
+        name:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        street:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        postal_code:
+          type: string
+        location_type:
+          type: string
+      required:
+      - city
+      - email
+      - location_type
+      - name
+      - phone
+      - postal_code
+      - state
+      - street
+    BillOfLadingUnit:
+      type: object
+      description: One handling-unit line. Weight and dimensions are for one unit.
+      properties:
+        unit_type:
+          type: string
+        quantity:
+          type: integer
+        weight_lb:
+          type: integer
+        length_in:
+          type: integer
+        width_in:
+          type: integer
+        height_in:
+          type: integer
+        freight_class:
+          type: string
+        commodity_description:
+          type: string
+        nmfc_code:
+          type: string
+        stackable:
+          type: boolean
+      required:
+      - commodity_description
+      - freight_class
+      - height_in
+      - length_in
+      - nmfc_code
+      - quantity
+      - stackable
+      - unit_type
+      - weight_lb
+      - width_in
+    BlankEnum:
+      enum:
+      - ''
+    Booking:
+      type: object
+      description: |-
+        A stored booking, read-only. `confirmation_total` is the quote's price, read from the quote;
+        the bill of lading itself is served by its own endpoint and never shows a price.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        booking_number:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          readOnly: true
+        quote:
+          type: integer
+          readOnly: true
+        carrier:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        confirmation_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        booked_at:
+          type: string
+          format: date-time
+          readOnly: true
+        shipper_contact:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        receiver_contact:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        special_instructions:
+          type: string
+          readOnly: true
+        cancelled_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        cancel_reason:
+          type: string
+          readOnly: true
+      required:
+      - booked_at
+      - booking_number
+      - cancel_reason
+      - cancelled_at
+      - carrier
+      - confirmation_total
+      - id
+      - quote
+      - receiver_contact
+      - shipper_contact
+      - special_instructions
+      - status
+    BookingBody:
+      type: object
+      description: The body of `POST /api/quotes/{id}/bookings/`.
+      properties:
+        shipper_contact:
+          $ref: '#/components/schemas/ContactBody'
+        receiver_contact:
+          $ref: '#/components/schemas/ContactBody'
+        special_instructions:
+          type: string
+          maxLength: 500
+      required:
+      - receiver_contact
+      - shipper_contact
+    CancelBody:
+      type: object
+      description: The body of `POST /api/bookings/{id}/cancel/`.
+      properties:
+        reason:
+          type: string
+          maxLength: 200
+      required:
+      - reason
+    ClassPreview:
+      type: object
+      description: |-
+        Input for `POST /api/class-preview/`: one unit's weight and dimensions (Slice 5).
+
+        The fields come from `HandlingUnit`, so the whole-number rule, the minimum of 1 and the size
+        and weight limits are the same ones the quote request enforces, and all four are required.
+      properties:
+        weight_lb:
+          type: integer
+          maximum: 4000
+          minimum: 1
+        length_in:
+          type: integer
+          maximum: 144
+          minimum: 1
+        width_in:
+          type: integer
+          maximum: 96
+          minimum: 1
+        height_in:
+          type: integer
+          maximum: 96
+          minimum: 1
+      required:
+      - height_in
+      - length_in
+      - weight_lb
+      - width_in
+    ClassPreviewResult:
+      type: object
+      description: |-
+        Output for `POST /api/class-preview/`: reuses the density and class fields above, so the
+        2-decimal rounding is the existing rule and not a copy.
+      properties:
+        density:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        suggested_class:
+          type: string
+          readOnly: true
+      required:
+      - density
+      - suggested_class
+    ContactBody:
+      type: object
+      description: One contact in a booking request. All three fields are required;
+        values are trimmed.
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        phone:
+          type: string
+          description: A 10-digit US phone number, for example 972-555-0142.
+        email:
+          type: string
+          format: email
+      required:
+      - email
+      - name
+      - phone
+    ErrorDetail:
+      type: object
+      description: The body of a 404, 409 or 503 response.
+      properties:
+        detail:
+          type: string
+      required:
+      - detail
+    FreightClassEnum:
+      enum:
+      - '50'
+      - '55'
+      - '60'
+      - '65'
+      - '70'
+      - '77.5'
+      - '85'
+      - '92.5'
+      - '100'
+      - '110'
+      - '125'
+      - '150'
+      - '175'
+      - '200'
+      - '250'
+      - '300'
+      - '400'
+      - '500'
+      type: string
+      description: |-
+        * `50` - 50
+        * `55` - 55
+        * `60` - 60
+        * `65` - 65
+        * `70` - 70
+        * `77.5` - 77.5
+        * `85` - 85
+        * `92.5` - 92.5
+        * `100` - 100
+        * `110` - 110
+        * `125` - 125
+        * `150` - 150
+        * `175` - 175
+        * `200` - 200
+        * `250` - 250
+        * `300` - 300
+        * `400` - 400
+        * `500` - 500
+    HandlingUnit:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        unit_type:
+          $ref: '#/components/schemas/UnitTypeEnum'
+        quantity:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 1
+          format: int64
+        length_in:
+          type: integer
+          maximum: 144
+          minimum: 1
+        width_in:
+          type: integer
+          maximum: 96
+          minimum: 1
+        height_in:
+          type: integer
+          maximum: 96
+          minimum: 1
+        weight_lb:
+          type: integer
+          maximum: 4000
+          minimum: 1
+        stackable:
+          type: boolean
+        commodity_description:
+          type: string
+          maxLength: 200
+        nmfc_code:
+          oneOf:
+          - type: string
+            pattern: ^\d{4,6}(-\d{1,2})?$
+            maxLength: 10
+          - type: string
+            maxLength: 0
+        freight_class:
+          oneOf:
+          - $ref: '#/components/schemas/FreightClassEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        density:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        suggested_class:
+          type: string
+          readOnly: true
+      required:
+      - commodity_description
+      - density
+      - height_in
+      - id
+      - length_in
+      - quantity
+      - suggested_class
+      - unit_type
+      - weight_lb
+      - width_in
+    Label:
+      type: object
+      description: One pallet label (one per physical unit), built from the stored
+        bill of lading.
+      properties:
+        booking_number:
+          type: string
+        unit_number:
+          type: integer
+        total_units:
+          type: integer
+        barcode:
+          type: string
+        unit_type:
+          type: string
+        weight_lb:
+          type: integer
+        freight_class:
+          type: string
+        commodity_description:
+          type: string
+        shipper_name:
+          type: string
+        shipper_city:
+          type: string
+        shipper_state:
+          type: string
+        consignee_name:
+          type: string
+        consignee_city:
+          type: string
+        consignee_state:
+          type: string
+        destination_postal_code:
+          type: string
+        carrier_name:
+          type: string
+        pickup_date:
+          type: string
+          format: date
+      required:
+      - barcode
+      - booking_number
+      - carrier_name
+      - commodity_description
+      - consignee_city
+      - consignee_name
+      - consignee_state
+      - destination_postal_code
+      - freight_class
+      - pickup_date
+      - shipper_city
+      - shipper_name
+      - shipper_state
+      - total_units
+      - unit_number
+      - unit_type
+      - weight_lb
+    LabelsResponse:
+      type: object
+      properties:
+        labels:
+          type: array
+          items:
+            $ref: '#/components/schemas/Label'
+      required:
+      - labels
+    Limits:
+      type: object
+      description: The response of `GET /api/limits/`.
+      properties:
+        unit:
+          $ref: '#/components/schemas/UnitLimits'
+        text:
+          $ref: '#/components/schemas/TextLimits'
+      required:
+      - text
+      - unit
+    LocationTypeEnum:
+      enum:
+      - business_dock
+      - residential
+      - limited_access
+      - construction_site
+      type: string
+      description: |-
+        * `business_dock` - Business with dock
+        * `residential` - Residential
+        * `limited_access` - Limited access
+        * `construction_site` - Construction site
+    PaginatedQuoteRequestList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuoteRequest'
+    PricePreview:
+      type: object
+      description: |-
+        Input for `POST /api/price-preview/`: the quote request fields that change the price.
+
+        Addresses, the pickup date and the unit details that never change a price are not asked for.
+        Built from `QuoteRequest`, so the ZIP check and the location type choices are the same ones
+        the quote request enforces.
+      properties:
+        origin_postal_code:
+          type: string
+          pattern: ^\d{5}(-\d{4})?$
+          maxLength: 10
+        origin_location_type:
+          $ref: '#/components/schemas/LocationTypeEnum'
+        destination_postal_code:
+          type: string
+          pattern: ^\d{5}(-\d{4})?$
+          maxLength: 10
+        destination_location_type:
+          $ref: '#/components/schemas/LocationTypeEnum'
+        liftgate_requested:
+          type: boolean
+        appointment_requested:
+          type: boolean
+        handling_units:
+          type: array
+          items:
+            $ref: '#/components/schemas/PricePreviewUnit'
+      required:
+      - destination_location_type
+      - destination_postal_code
+      - handling_units
+      - origin_location_type
+      - origin_postal_code
+    PricePreviewPrice:
+      type: object
+      description: One carrier's price in the preview response; takes a `services.CarrierPrice`.
+      properties:
+        carrier:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        transit_days:
+          type: integer
+        line_items:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuoteLineItem'
+      required:
+      - carrier
+      - line_items
+      - total
+      - transit_days
+    PricePreviewResult:
+      type: object
+      description: 'The response of `POST /api/price-preview/`: a note and one price
+        per carrier.'
+      properties:
+        note:
+          type: string
+        prices:
+          type: array
+          items:
+            $ref: '#/components/schemas/PricePreviewPrice'
+      required:
+      - note
+      - prices
+    PricePreviewUnit:
+      type: object
+      description: |-
+        One unit in `POST /api/price-preview/`: only the fields that change the price (Slice 5).
+
+        Built from `HandlingUnit`, so the limits, the whole-number rule and the freight class choices
+        are the quote request's own. The class may be left blank; the suggested class prices the unit.
+      properties:
+        quantity:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 1
+          format: int64
+        length_in:
+          type: integer
+          maximum: 144
+          minimum: 1
+        width_in:
+          type: integer
+          maximum: 96
+          minimum: 1
+        height_in:
+          type: integer
+          maximum: 96
+          minimum: 1
+        weight_lb:
+          type: integer
+          maximum: 4000
+          minimum: 1
+        freight_class:
+          oneOf:
+          - $ref: '#/components/schemas/FreightClassEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+      required:
+      - height_in
+      - length_in
+      - quantity
+      - weight_lb
+      - width_in
+    Quote:
+      type: object
+      description: |-
+        A stored quote. Everything except `bookable` and `not_bookable_reason` is read straight from
+        the saved row. Those two are computed on every read by `Quote.check_bookable` and never stored:
+        they let the front end disable the Book button and say why. The booking endpoint (Slice 3)
+        calls the same check and is the real enforcement.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        quote_request:
+          type: integer
+          readOnly: true
+        carrier:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        line_items:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuoteLineItem'
+          readOnly: true
+        transit_days:
+          type: integer
+          readOnly: true
+        estimated_delivery_date:
+          type: string
+          format: date
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+        class_table_version:
+          type: string
+          readOnly: true
+        rate_table_version:
+          type: string
+          readOnly: true
+        unit_classes:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuotedUnit'
+          readOnly: true
+        bookable:
+          type: boolean
+          readOnly: true
+        not_bookable_reason:
+          type: string
+          readOnly: true
+      required:
+      - bookable
+      - carrier
+      - class_table_version
+      - created_at
+      - estimated_delivery_date
+      - expires_at
+      - id
+      - line_items
+      - not_bookable_reason
+      - quote_request
+      - rate_table_version
+      - total
+      - transit_days
+      - unit_classes
+    QuoteLineItem:
+      type: object
+      properties:
+        kind:
+          type: string
+          maxLength: 20
+        description:
+          type: string
+          maxLength: 100
+        source:
+          type: string
+          maxLength: 20
+        reason:
+          type: string
+          maxLength: 150
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+      required:
+      - amount
+      - description
+      - kind
+    QuoteRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        origin_street:
+          type: string
+          maxLength: 200
+        origin_city:
+          type: string
+          maxLength: 100
+        origin_state:
+          type: string
+          maxLength: 2
+        origin_postal_code:
+          type: string
+          pattern: ^\d{5}(-\d{4})?$
+          maxLength: 10
+        origin_location_type:
+          $ref: '#/components/schemas/LocationTypeEnum'
+        destination_street:
+          type: string
+          maxLength: 200
+        destination_city:
+          type: string
+          maxLength: 100
+        destination_state:
+          type: string
+          maxLength: 2
+        destination_postal_code:
+          type: string
+          pattern: ^\d{5}(-\d{4})?$
+          maxLength: 10
+        destination_location_type:
+          $ref: '#/components/schemas/LocationTypeEnum'
+        pickup_date:
+          type: string
+          format: date
+        liftgate_requested:
+          type: boolean
+        appointment_requested:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        handling_units:
+          type: array
+          items:
+            $ref: '#/components/schemas/HandlingUnit'
+      required:
+      - created_at
+      - destination_city
+      - destination_location_type
+      - destination_postal_code
+      - destination_state
+      - destination_street
+      - handling_units
+      - id
+      - origin_city
+      - origin_location_type
+      - origin_postal_code
+      - origin_state
+      - origin_street
+      - pickup_date
+    QuotedUnit:
+      type: object
+      properties:
+        handling_unit:
+          type: integer
+        freight_class:
+          type: string
+          maxLength: 5
+      required:
+      - freight_class
+      - handling_unit
+    QuotesResponse:
+      type: object
+      description: The quotes of a quote request, in the order the API returns them.
+      properties:
+        quotes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Quote'
+      required:
+      - quotes
+    Range:
+      type: object
+      properties:
+        min:
+          type: integer
+        max:
+          type: integer
+      required:
+      - max
+      - min
+    StatusEnum:
+      enum:
+      - booked
+      - cancelled
+      type: string
+      description: |-
+        * `booked` - Booked
+        * `cancelled` - Cancelled
+    TextLimits:
+      type: object
+      properties:
+        special_instructions_max:
+          type: integer
+        cancel_reason_max:
+          type: integer
+      required:
+      - cancel_reason_max
+      - special_instructions_max
+    UnitLimits:
+      type: object
+      properties:
+        weight_lb:
+          $ref: '#/components/schemas/Range'
+        length_in:
+          $ref: '#/components/schemas/Range'
+        width_in:
+          $ref: '#/components/schemas/Range'
+        height_in:
+          $ref: '#/components/schemas/Range'
+      required:
+      - height_in
+      - length_in
+      - weight_lb
+      - width_in
+    UnitTypeEnum:
+      enum:
+      - pallet
+      - crate
+      - drum
+      - carton
+      type: string
+      description: |-
+        * `pallet` - Pallet
+        * `crate` - Crate
+        * `drum` - Drum
+        * `carton` - Carton
