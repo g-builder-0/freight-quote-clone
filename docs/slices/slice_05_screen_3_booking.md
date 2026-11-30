@@ -1,6 +1,6 @@
 # Slice 5 front end, screen 3: the booking screen (spec)
 
-Status: APPROVED 2026-11-30 ("i approve": questions 1 to 6, the cases, the messages, the definition of done and the plan). Waiting for backend change 3. It depends on backend change 3 (`slice_05_booked_quotes_bookable.md`), which is built and committed first. Nothing is built.
+Status: APPROVED 2026-11-30 ("i approve": questions 1 to 6, the cases, the messages, the definition of done and the plan). Backend change 3 is committed. Built and checked (65 front-end tests, 429 backend tests, mutation checks, screenshots); waiting for Graham to run the checks and commit. It depends on backend change 3 (`slice_05_booked_quotes_bookable.md`), which is built and committed first. Nothing is built.
 
 ## Goal
 The shipper books the quote they chose: gives the shipper and receiver contacts and any special instructions, presses one button, and gets a booking. It replaces the stand-in page at `/quotes/:id/book`. It creates a booking (`POST /api/quotes/{id}/bookings/`) and moves on to the confirmation screen (screen 4, built later).

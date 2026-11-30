@@ -39,7 +39,7 @@ export const generalMessages = {
   classPreviewFailed: "We could not suggest a class right now. You can still choose one yourself.",
   pricePreviewFailed:
     "We could not work out an estimate right now. You can still request your quotes.",
-  limitsFailed: "We could not load the page. Please try again.",
+  pageFailed: "We could not load the page. Please try again.",
 };
 
 const SIZE_API_FIELDS: Record<string, keyof typeof NAMES> = {

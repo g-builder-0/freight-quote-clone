@@ -14,7 +14,7 @@ import { Context, type Phase } from "./formContext";
 export default function QuoteFormLayout() {
   const limitsState = useLimits();
   if (limitsState.status === "loading") return <p>Loading…</p>;
-  if (limitsState.status === "error") return <p>{generalMessages.limitsFailed}</p>;
+  if (limitsState.status === "error") return <p>{generalMessages.pageFailed}</p>;
   return <FormState limits={limitsState.limits} />;
 }
 

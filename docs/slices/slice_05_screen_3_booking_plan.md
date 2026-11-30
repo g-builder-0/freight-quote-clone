@@ -1,6 +1,6 @@
 # Slice 5 front end, screen 3: the booking screen (implementation plan)
 
-Status: APPROVED 2026-11-30 ("i approve"). Spec: `slice_05_screen_3_booking.md`. Starts only after backend change 3 is committed and pushed.
+Status: APPROVED 2026-11-30 ("i approve"). Spec: `slice_05_screen_3_booking.md`. Backend change 3 is committed and pushed. Built.
 
 ## Steps (tests first)
 0. **Wording first.** The messages in the spec are approved by Graham before any screen code is written.

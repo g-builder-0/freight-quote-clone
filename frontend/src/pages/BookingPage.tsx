@@ -1,0 +1,240 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useNavigate, useParams } from "react-router";
+import { bookQuote } from "../api/bookQuote";
+import { loadQuote, useBookingScreen } from "../api/useBookingScreen";
+import type { Quote, SavedRequest } from "../api/useQuotesScreen";
+import { mapBookingErrors } from "../booking/messages";
+import { emptyBooking, type BookingValues, type ContactValues } from "../booking/types";
+import { bookingMessages, validateBooking, type BookingProblems } from "../booking/validate";
+import { TextAreaField, TextField } from "../components/Fields";
+import {
+  carrierName,
+  dayLabel,
+  days,
+  expiryShort,
+  itemsSummary,
+  money,
+  routeSummary,
+} from "../quotes/format";
+import { useForm } from "./formContext";
+
+export default function BookingPage() {
+  const params = useParams();
+  const id = /^\d+$/.test(params.id ?? "") ? Number(params.id) : null;
+  const { state, retry } = useBookingScreen(id);
+  const form = useForm();
+  const navigate = useNavigate();
+
+  if (state.status === "loading") return <p role="status">{bookingMessages.loading}</p>;
+  if (state.status === "error") {
+    return (
+      <section className="panel">
+        <p>{bookingMessages.quoteLoadFailed}</p>
+        <button type="button" onClick={retry}>
+          Try again
+        </button>
+      </section>
+    );
+  }
+  if (state.status === "notFound") {
+    return (
+      <section className="panel">
+        <p>{bookingMessages.quoteNotFound}</p>
+        <button
+          type="button"
+          onClick={() => {
+            form.startBlank();
+            navigate("/");
+          }}
+        >
+          Start a new quote
+        </button>
+      </section>
+    );
+  }
+  const { quote, request } = state;
+  const backToQuotes = () => navigate(`/requests/${quote.quote_request}/quotes`);
+  const newQuotes = () => {
+    form.refillFrom(request);
+    navigate("/");
+  };
+  return (
+    <section className="panel">
+      <h1>Book your quote</h1>
+      <Summary quote={quote} request={request} />
+      {quote.bookable ? (
+        <BookingForm quote={quote} onBackToQuotes={backToQuotes} onNewQuotes={newQuotes} />
+      ) : (
+        <div className="unbookable">
+          <p className="notice error">{quote.not_bookable_reason}</p>
+          <div className="actions">
+            <button type="button" className="secondary" onClick={backToQuotes}>
+              Back to quotes
+            </button>
+            <button type="button" onClick={newQuotes}>
+              Get new quotes
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Summary({ quote, request }: { quote: Quote; request: SavedRequest }) {
+  const [now] = useState(() => new Date()); // read once, so a re-render never changes the text
+  return (
+    <section className="summary" aria-label="Your quote">
+      <p className="summary-carrier">
+        <span>{carrierName(quote)}</span> <span>{money(quote.total)}</span>
+      </p>
+      <p>
+        Delivery {dayLabel(quote.estimated_delivery_date)} ({days(quote.transit_days)})
+      </p>
+      {quote.bookable && <p>{expiryShort(quote.expires_at, now)}</p>}
+      <p>{routeSummary(request)}</p>
+      <p>Pickup {dayLabel(request.pickup_date)}</p>
+      <p>{itemsSummary(request)}</p>
+    </section>
+  );
+}
+
+type Conflict = { message: string; unbookable: boolean };
+
+function BookingForm({
+  quote,
+  onBackToQuotes,
+  onNewQuotes,
+}: {
+  quote: Quote;
+  onBackToQuotes: () => void;
+  onNewQuotes: () => void;
+}) {
+  const navigate = useNavigate();
+  const { limits } = useForm();
+  const [values, setValues] = useState<BookingValues>(emptyBooking);
+  const [problems, setProblems] = useState<BookingProblems>({});
+  const [general, setGeneral] = useState<string | null>(null);
+  const [conflict, setConflict] = useState<Conflict | null>(null);
+  const [sending, setSending] = useState(false);
+  const busy = useRef(false); // one click sends one request, even if the button is clicked twice
+  const latest = useRef(values);
+  useEffect(() => {
+    latest.current = values;
+  });
+
+  const max = limits.text.special_instructions_max;
+
+  function clearProblem(key: string) {
+    setProblems((current) => {
+      if (!(key in current)) return current;
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
+  }
+
+  function setContact(side: "shipper" | "receiver", field: keyof ContactValues, value: string) {
+    setValues((v) => ({ ...v, [side]: { ...v[side], [field]: value } }));
+    clearProblem(`${side}.${field}`);
+  }
+
+  async function send() {
+    setGeneral(null);
+    setConflict(null);
+    const result = await bookQuote(quote.id, latest.current);
+    if (result.kind === "ok") {
+      // Replace the booking screen in the history, so Back skips it.
+      navigate(`/bookings/${result.id}`, { replace: true });
+      return;
+    }
+    if (result.kind === "invalid") {
+      const mapped = mapBookingErrors(result.body);
+      setProblems(mapped.problems);
+      setGeneral(mapped.general);
+    } else if (result.kind === "conflict") {
+      setConflict({ message: result.message, unbookable: false });
+      const read = await loadQuote(quote.id);
+      if (read.kind === "ok" && !read.quote.bookable) {
+        setConflict({ message: result.message, unbookable: true });
+      }
+    } else {
+      setGeneral(bookingMessages.bookFailed);
+    }
+    setSending(false);
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (busy.current) return;
+    const found = validateBooking(latest.current, limits);
+    setProblems(found);
+    if (Object.keys(found).length > 0) return;
+    busy.current = true;
+    setSending(true);
+    send().finally(() => {
+      busy.current = false;
+    });
+  }
+
+  const contact = (side: "shipper" | "receiver", legend: string) => (
+    <fieldset>
+      <legend>{legend}</legend>
+      <TextField
+        label="Name"
+        value={values[side].name}
+        error={problems[`${side}.name`]}
+        onChange={(v) => setContact(side, "name", v)}
+      />
+      <TextField
+        label="Phone"
+        type="tel"
+        value={values[side].phone}
+        error={problems[`${side}.phone`]}
+        onChange={(v) => setContact(side, "phone", v)}
+      />
+      <TextField
+        label="Email"
+        type="email"
+        value={values[side].email}
+        error={problems[`${side}.email`]}
+        onChange={(v) => setContact(side, "email", v)}
+      />
+    </fieldset>
+  );
+
+  const message = conflict?.message || general;
+  return (
+    <form className="form" noValidate onSubmit={submit}>
+      {message && (
+        <p role="alert" className="notice error">
+          {message}
+        </p>
+      )}
+      {contact("shipper", "Shipper contact")}
+      {contact("receiver", "Receiver contact")}
+      <TextAreaField
+        label="Special instructions (optional)"
+        value={values.instructions}
+        error={problems.instructions}
+        note={`${values.instructions.length} of ${max}`}
+        onChange={(v) => {
+          setValues((current) => ({ ...current, instructions: v }));
+          clearProblem("instructions");
+        }}
+      />
+      <div className="actions">
+        <button type="button" className="secondary" onClick={onBackToQuotes}>
+          Back to quotes
+        </button>
+        {conflict?.unbookable ? (
+          <button type="button" onClick={onNewQuotes}>
+            Get new quotes
+          </button>
+        ) : (
+          <button type="submit">{sending ? "Booking…" : `Book for ${money(quote.total)}`}</button>
+        )}
+      </div>
+    </form>
+  );
+}

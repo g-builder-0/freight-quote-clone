@@ -11,8 +11,8 @@ For example `screen1_quote_form_desktop_3_page2_estimate.png`. Desktop pictures 
 | Screen | Pictures |
 |---|---|
 | 1. Quote request form (`/` and `/items`) | page 1 with errors, page 1 filled in with a help box open, page 2 with the live estimate, page 2 with errors, each at desktop and phone width |
-| 2. Quotes (`/requests/:id/quotes`) | the quotes in a date grid, a quote's details pop-up, a quote that cannot be booked (card and pop-up), and the message when the quotes cannot be loaded, each at desktop and phone width |
-| 3. Booking (`/quotes/:id/book`) | not built yet |
+| 2. Quotes (`/requests/:id/quotes`) | the quotes in a date grid, a quote's details pop-up, a quote that cannot be booked (card and pop-up), the message when the quotes cannot be loaded, and a booked quote and its siblings dimmed with their reasons, each at desktop and phone width |
+| 3. Booking (`/quotes/:id/book`) | the form filled in, the messages for empty fields, the API's messages under the fields, a quote that cannot be booked, and the booking-failed message, each at desktop and phone width |
 | 4. Booking confirmed (`/bookings/:id`) | not built yet |
 
-Taken on 2026-11-30 from the running app against the real API. (The picture of a quote that cannot be booked has one quote of a real set whose expiry time was moved into the past in the database; the load-failed picture has the quotes request blocked.) A picture shows the screen as it was on that date; retake it when the screen changes.
+Taken on 2026-11-30 from the running app against the real API. (The picture of a quote that cannot be booked has one quote of a real set whose expiry time was moved into the past in the database; the load-failed picture has the quotes request blocked; the booking-failed picture has the booking request blocked.) A picture shows the screen as it was on that date; retake it when the screen changes.

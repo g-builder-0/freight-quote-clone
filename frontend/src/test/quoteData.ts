@@ -178,3 +178,10 @@ export const MID_WITH_FEES = quote({
     line("accessorial", "Liftgate", "85.00", "requested"),
   ],
 });
+
+// The Mid quote of NEWEST_SET as the single-quote endpoint returns it (same fields).
+export const MID_QUOTE = NEWEST_SET[1];
+
+// Contacts of the Slice 3 worked examples (docs/slices/slice_05_contacts_change.md).
+export const DANA = { name: "Dana Whitfield", phone: "972-555-0142", email: "dana.whitfield@example.com" };
+export const MARCUS = { name: "Marcus Bell", phone: "404-555-0178", email: "marcus.bell@example.com" };

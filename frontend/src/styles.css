@@ -140,6 +140,9 @@ body {
 
 input[type="text"],
 input[type="date"],
+input[type="tel"],
+input[type="email"],
+textarea,
 select {
   padding: 8px;
   border: 1px solid var(--border);
@@ -150,6 +153,7 @@ select {
 }
 
 input[aria-invalid="true"],
+textarea[aria-invalid="true"],
 select[aria-invalid="true"] {
   border-color: var(--error);
 }
@@ -433,4 +437,32 @@ select:focus-visible {
 
 .detail-lines li.total {
   font-weight: var(--weight-medium);
+}
+
+/* Booking screen (screen 3). Error text on --panel-subtle is 6.14:1 (checked with screen 1). */
+.field textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+}
+
+.notice.error {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+.summary-carrier {
+  font-weight: var(--weight-medium);
+}
+
+.summary-carrier span:last-child {
+  font-size: var(--size-heading);
+}
+
+.panel > .summary {
+  margin-bottom: var(--panel-padding);
+}
+
+.unbookable {
+  margin-top: var(--panel-padding);
 }
