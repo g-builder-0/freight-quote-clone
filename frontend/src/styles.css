@@ -288,3 +288,149 @@ select:focus-visible {
     width: auto;
   }
 }
+
+/* Quotes screen (screen 2). Warning color --warning is for "Expires today" only: #8a4b00 on
+   white 6.80:1 and on --panel-subtle 6.39:1 (WCAG AA needs 4.5:1). */
+:root {
+  --warning: #8a4b00;
+}
+
+.summary p {
+  margin: 0 0 4px;
+}
+
+.summary button {
+  margin-top: var(--row-padding);
+}
+
+.date-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--panel-padding);
+  margin-top: var(--panel-padding);
+}
+
+.date-column {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.date-column h2 {
+  margin: 0 0 var(--row-padding);
+  padding: 6px var(--row-padding);
+  background: var(--panel-heading);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: var(--size-table-heading);
+  font-weight: var(--weight-medium);
+  text-transform: uppercase;
+}
+
+.quote-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px var(--row-padding);
+  width: 100%;
+  margin-bottom: var(--row-padding);
+  padding: var(--row-padding);
+  text-align: left;
+  background: #ffffff;
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.quote-card:hover {
+  border-color: var(--blue);
+}
+
+.quote-card .carrier {
+  font-weight: var(--weight-medium);
+}
+
+.quote-card .total-price {
+  font-size: var(--size-heading);
+  text-align: right;
+}
+
+.quote-card .transit,
+.quote-card .expiry,
+.quote-card .reason {
+  color: var(--text-secondary);
+  font-weight: var(--weight-normal);
+}
+
+.quote-card .expiry {
+  text-align: right;
+}
+
+.quote-card .expiry.soon {
+  color: var(--warning);
+  font-weight: var(--weight-medium);
+}
+
+.quote-card .reason {
+  grid-column: 1 / -1;
+}
+
+/* An unbookable quote is dimmed with colors, not opacity, so its text stays readable. */
+.quote-card.dimmed {
+  background: var(--panel-subtle);
+  color: var(--text-secondary);
+}
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 8vh 12px 12px;
+  background: rgb(18 40 76 / 40%);
+  overflow-y: auto;
+}
+
+.dialog {
+  width: min(420px, 100%);
+  padding: var(--panel-padding);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #ffffff;
+}
+
+.dialog h2 {
+  margin: 0 0 var(--row-padding);
+  font-size: 16px;
+}
+
+.dialog p {
+  margin: 0 0 4px;
+}
+
+.dialog .not-bookable {
+  color: var(--error);
+}
+
+.detail-lines,
+.unit-classes {
+  margin: var(--row-padding) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.detail-lines li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border-row);
+}
+
+.detail-lines li p {
+  flex-basis: 100%;
+  color: var(--text-secondary);
+}
+
+.detail-lines li.total {
+  font-weight: var(--weight-medium);
+}

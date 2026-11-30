@@ -31,7 +31,7 @@ Details, rules and worked examples are in the slice specs in `docs/slices/`.
 A test fails if the committed file does not match what the code produces now.
 
 ## The front end (`frontend/`)
-A React, TypeScript and Vite app that talks to the API. So far it has the quote request form: page 1 asks for the pickup and delivery details and page 2 for the items, with a suggested freight class and a price estimate that update as you type. "Get quotes" creates the quote request and its quotes and moves on to a placeholder where the quotes screen will go. The other screens come next. The form's design is in `docs/slices/slice_05_screen_1_quote_form.md`.
+A React, TypeScript and Vite app that talks to the API. So far it has the quote request form: page 1 asks for the pickup and delivery details and page 2 for the items, with a suggested freight class and a price estimate that update as you type. "Get quotes" creates the quote request and its quotes and moves on to the quotes screen: the newest set of quotes in a grid by delivery date, with a details pop-up for each quote (quotes that can no longer be booked stay visible, dimmed, with the reason). "Book this quote" goes to a plain stand-in page until the booking screen is built. The designs are in `docs/slices/slice_05_screen_1_quote_form.md` and `docs/slices/slice_05_screen_2_quotes.md`; pictures of the screens are in `docs/screenshots/`.
 
 Before the first run, create the database tables once with `python manage.py migrate`.
 

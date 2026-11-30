@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import type { Limits } from "../api/useLimits";
+import type { SavedRequest } from "../api/useQuotesScreen";
 import type { FormValues } from "../form/types";
 import type { Problems } from "../form/validate";
 
@@ -21,6 +22,10 @@ export type FormContext = {
   general: string | null;
   phase: Phase;
   submit: () => void;
+  // For the quotes screen: leave it for the form.
+  refillFrom: (request: SavedRequest) => void; // form = the saved request
+  keepOrRefillFrom: (request: SavedRequest) => void; // keep typed values; else the saved request
+  startBlank: () => void;
 };
 
 export const Context = createContext<FormContext | null>(null);

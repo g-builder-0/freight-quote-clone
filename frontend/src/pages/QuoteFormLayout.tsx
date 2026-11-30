@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Outlet, useNavigate } from "react-router";
 import { createQuoteRequest, createQuotes } from "../api/createQuotes";
+import type { SavedRequest } from "../api/useQuotesScreen";
 import { useLimits, type Limits } from "../api/useLimits";
 import { generalMessages, mapApiErrors } from "../form/messages";
 import { emptyForm, emptyItem, type FormValues, type Item } from "../form/types";
+import { formFromRequest } from "../form/refill";
 import { validatePage2, type Problems } from "../form/validate";
 import { Context, type Phase } from "./formContext";
 
@@ -27,6 +29,7 @@ function FormState({ limits }: { limits: Limits }) {
   const nextKey = useRef(2);
   const busy = useRef(false); // one click sends one request, even if the button is clicked twice
   const savedRequestId = useRef<number | null>(null);
+  const touched = useRef(false); // the form holds typed or refilled values
   const latest = useRef(values);
   useEffect(() => {
     latest.current = values;
@@ -44,6 +47,7 @@ function FormState({ limits }: { limits: Limits }) {
   const change = useCallback((update: (v: FormValues) => FormValues, clearKey?: string) => {
     // Any edit means the saved request (if there is one) no longer matches the form.
     savedRequestId.current = null;
+    touched.current = true;
     setValues(update);
     if (clearKey) setProblem(clearKey, null);
   }, [setProblem]);
@@ -54,6 +58,36 @@ function FormState({ limits }: { limits: Limits }) {
   };
   const removeItem = (key: number) =>
     change((v) => ({ ...v, items: v.items.filter((i) => i.key !== key) }));
+
+  const refillFrom = useCallback((request: SavedRequest) => {
+    const refilled = formFromRequest(request);
+    savedRequestId.current = null;
+    touched.current = true;
+    nextKey.current = refilled.items.length + 1;
+    setValues(refilled);
+    setProblemsState({});
+    setGeneral(null);
+    setNotice(null);
+    setPage1Done(true);
+  }, []);
+
+  const keepOrRefillFrom = useCallback(
+    (request: SavedRequest) => {
+      if (!touched.current) refillFrom(request);
+    },
+    [refillFrom],
+  );
+
+  const startBlank = useCallback(() => {
+    savedRequestId.current = null;
+    touched.current = false;
+    nextKey.current = 2;
+    setValues(emptyForm());
+    setProblemsState({});
+    setGeneral(null);
+    setNotice(null);
+    setPage1Done(false);
+  }, []);
 
   function showServerErrors(body: unknown, goTo: "stay" | "auto") {
     const mapped = mapApiErrors(body, latest.current, limits);
@@ -91,6 +125,8 @@ function FormState({ limits }: { limits: Limits }) {
       setPhase("quotesFailed");
       return;
     }
+    // These quotes now belong to the saved request; pressing "Get quotes" again makes a new one.
+    savedRequestId.current = null;
     setPhase("idle");
     navigate(`/requests/${id}/quotes`);
   }
@@ -126,6 +162,9 @@ function FormState({ limits }: { limits: Limits }) {
         general,
         phase,
         submit,
+        refillFrom,
+        keepOrRefillFrom,
+        startBlank,
       }}
     >
       <Outlet />
