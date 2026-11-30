@@ -262,6 +262,12 @@ class AccessorialFee(ImmutableModel):
         return f"{self.get_fee_type_display()}: ${self.amount}"
 
 
+# The two booking reasons are given by `Quote.check_bookable` and by the 409 a booking attempt gets;
+# one copy of the words keeps those two from ever disagreeing.
+ALREADY_BOOKED = "This quote has already been booked."
+REQUEST_ALREADY_BOOKED = "This quote request already has an active booking."
+
+
 @dataclass(frozen=True)
 class BookableCheck:
     """Result of Quote.check_bookable: whether the quote can be booked, and if not, why."""
@@ -301,10 +307,26 @@ class Quote(ImmutableModel):
     def check_bookable(self, now) -> BookableCheck:
         """Can this quote be booked at `now`? Returns the first reason it cannot.
 
-        The caller passes the time in, so tests never depend on the real clock. Four conditions:
-        not expired; class table version current; tariff version current; and the request's pickup
-        date is still a business day after today (America/Chicago).
+        The caller passes the time in, so tests never depend on the real clock. Six conditions,
+        checked in this order: this quote has no booking (a cancelled booking still counts); no
+        other quote of the request has an active booking; not expired; class table version
+        current; tariff version current; and the request's pickup date is still a business day
+        after today (America/Chicago).
         """
+        # A list read loads these two facts for every quote in one query (`known_*`, set by the
+        # view's queryset); a single quote asks the database itself.
+        has_booking = getattr(self, "known_has_booking", None)
+        if has_booking is None:
+            has_booking = Booking.objects.filter(quote_id=self.pk).exists()
+        if has_booking:
+            return BookableCheck(False, ALREADY_BOOKED)
+        request_booked = getattr(self, "known_request_has_active_booking", None)
+        if request_booked is None:
+            request_booked = Booking.objects.filter(
+                quote__quote_request_id=self.quote_request_id, status=BookingStatus.BOOKED
+            ).exists()
+        if request_booked:
+            return BookableCheck(False, REQUEST_ALREADY_BOOKED)
         if now >= self.expires_at:
             return BookableCheck(False, "The quote has expired.")
         if self.class_table_version != CLASS_TABLE_VERSION:

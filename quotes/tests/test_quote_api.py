@@ -3,6 +3,8 @@
 from datetime import UTC, date, datetime, timedelta
 from unittest import mock
 
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APITestCase
 
 from quotes.models import Quote
@@ -214,3 +216,54 @@ class BookableFlagApiTests(QuoteApiBase):
         self.assertIs(self.client.get(self.url).json()["bookable"], True)
         self.now = NOW + timedelta(days=7, seconds=1)
         self.assertIs(self.client.get(self.url).json()["bookable"], False)
+
+
+class BookedQuotesReadAsNotBookableTests(QuoteApiBase):
+    """Slice 5 backend change 3, case 8: the quote endpoints show the booking reasons."""
+
+    def test_the_list_and_the_single_quote_show_the_new_reasons(self):
+        from quotes.tests.test_booking_service import BOOKED_AT, book_case_1, case_1_request
+
+        request = case_1_request()
+        quotes = self.post_quotes(request).json()["quotes"]
+        mid = Quote.objects.get(pk=quotes[1]["id"])
+        self.now = BOOKED_AT
+        book_case_1(mid)
+
+        listed = self.client.get(self.quotes_url(request)).json()["quotes"]
+        by_carrier = {q["carrier"]["code"]: q for q in listed}
+        self.assertIs(by_carrier["mid"]["bookable"], False)
+        self.assertEqual(
+            by_carrier["mid"]["not_bookable_reason"], "This quote has already been booked."
+        )
+        for code in ("cheap", "fast"):
+            self.assertIs(by_carrier[code]["bookable"], False)
+            self.assertEqual(
+                by_carrier[code]["not_bookable_reason"],
+                "This quote request already has an active booking.",
+            )
+
+        single = self.client.get(f"/api/quotes/{quotes[0]['id']}/").json()
+        self.assertEqual(
+            single["not_bookable_reason"], "This quote request already has an active booking."
+        )
+
+    def test_the_booking_facts_cost_no_database_query_per_quote(self):
+        from quotes.tests.test_booking_service import BOOKED_AT, book_case_1, case_1_request
+
+        request = case_1_request()
+        quotes = self.post_quotes(request).json()["quotes"]
+        self.post_quotes(request)  # a second set, so the list holds six quotes
+        self.now = BOOKED_AT
+        book_case_1(Quote.objects.get(pk=quotes[1]["id"]))
+
+        with CaptureQueriesContext(connection) as queries:
+            self.client.get(self.quotes_url(request))
+        # The two facts arrive inside the quotes query; no separate question is asked about the
+        # bookings of any quote.
+        separate = [
+            q["sql"]
+            for q in queries
+            if q["sql"].startswith('SELECT 1 AS "a"') and "quotes_booking" in q["sql"]
+        ]
+        self.assertEqual(separate, [])

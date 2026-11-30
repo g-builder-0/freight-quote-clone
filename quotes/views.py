@@ -1,3 +1,4 @@
+from django.db.models import Exists, OuterRef
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
@@ -41,8 +42,20 @@ from .services import (
 
 
 def quote_queryset():
-    return Quote.objects.select_related("quote_request", "tariff_version").prefetch_related(
-        "line_items", "quoted_units"
+    """Quotes with their lines, and the two booking facts `Quote.check_bookable` needs, loaded in
+    the same query so a list of quotes does not ask the database about each quote's bookings."""
+    return (
+        Quote.objects.select_related("quote_request", "tariff_version")
+        .prefetch_related("line_items", "quoted_units")
+        .annotate(
+            known_has_booking=Exists(Booking.objects.filter(quote_id=OuterRef("pk"))),
+            known_request_has_active_booking=Exists(
+                Booking.objects.filter(
+                    quote__quote_request_id=OuterRef("quote_request_id"),
+                    status=BookingStatus.BOOKED,
+                )
+            ),
+        )
     )
 
 

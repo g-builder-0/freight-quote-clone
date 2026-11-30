@@ -1,7 +1,7 @@
 """Booking a quote and cancelling a booking (Slice 3).
 
-`book_quote` checks the state rules in a fixed order (already booked first, then
-`Quote.check_bookable`), then saves the booking and its bill of lading in one transaction: either
+`book_quote` takes a lock on the request, asks `Quote.check_bookable` (which knows the booking
+rules and their order), then saves the booking and its bill of lading in one transaction: either
 both are saved or neither is. The caller passes the current time in, so nothing here reads the
 real clock. Contacts arrive already cleaned (see contacts.py).
 """
@@ -12,10 +12,8 @@ from django.utils import timezone
 from . import booking_status
 from .bill_of_lading import Party, UnitLine, booking_number_for, build_bill_of_lading
 from .contacts import Contact
-from .models import Booking, BookingStatus, Quote, QuoteRequest
+from .models import ALREADY_BOOKED, Booking, BookingStatus, Quote, QuoteRequest
 
-ALREADY_BOOKED = "This quote has already been booked."
-REQUEST_ALREADY_BOOKED = "This quote request already has an active booking."
 ALREADY_CANCELLED = "This booking is already cancelled."
 
 
@@ -60,18 +58,14 @@ def book_quote(
 ) -> Booking:
     """Book `quote` and return the booking, with its bill of lading stored.
 
-    Raises `BookingConflict` (saving nothing) if the quote already has a booking (even a
-    cancelled one), if another quote of the same request has an active booking, or if
-    `check_bookable(now)` fails.
+    Raises `BookingConflict` (saving nothing) with the reason `check_bookable(now)` gives: the quote
+    already has a booking (even a cancelled one), another quote of the same request has an active
+    booking, or one of the four older reasons.
     """
     # Lock the request row so two bookings of one request cannot both pass the checks below.
     # (SQLite ignores the lock; it serialises writers anyway. PostgreSQL honours it.)
     request = QuoteRequest.objects.select_for_update().get(pk=quote.quote_request_id)
 
-    if Booking.objects.filter(quote=quote).exists():
-        raise BookingConflict(ALREADY_BOOKED)
-    if Booking.objects.filter(quote__quote_request=request, status=BookingStatus.BOOKED).exists():
-        raise BookingConflict(REQUEST_ALREADY_BOOKED)
     check = quote.check_bookable(now)
     if not check.bookable:
         raise BookingConflict(check.reason)

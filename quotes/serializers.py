@@ -221,7 +221,11 @@ class QuoteSerializer(serializers.ModelSerializer):
         return {"code": quote.carrier_code, "name": quote.carrier_name}
 
     def _check(self, quote: Quote):
-        return quote.check_bookable(get_now())
+        # One check per quote per read: the two fields below share it.
+        checks = self.__dict__.setdefault("_checks", {})
+        if quote.pk not in checks:
+            checks[quote.pk] = quote.check_bookable(get_now())
+        return checks[quote.pk]
 
     def get_bookable(self, quote: Quote) -> bool:
         return self._check(quote).bookable

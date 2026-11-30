@@ -15,6 +15,7 @@ Slice 3 builds only the statuses `booked` and `cancelled`. The later statuses (p
 - A quote request can have only one active (`booked`) booking at a time, even though it has three quotes. Booking a second quote of a request that already has an active booking is rejected (409). Approved detail: this is enforced in the booking service and the "one booking per quote" rule is also enforced by a unique constraint.
 - Booking calls the Slice 2 function `check_bookable(now)`. A failed check is a 409 and the response carries the reason text from the function. The current time is passed in so tests supply the clock.
 - Booking is the real enforcement of the rules; the `bookable` flag on a quote in Slice 2 is only for the front end.
+- Changed 2026-11-30 (Slice 5 backend change 3, `docs/slices/slice_05_booked_quotes_bookable.md`): `check_bookable` also knows the two booking conditions, so a booked quote (even one whose booking was cancelled) and the other quotes of a request with an active booking read as not bookable, with the two booking messages. `book_quote` asks `check_bookable` for the reason, so a quote read and a booking attempt always agree.
 
 ### Contacts and instructions
 - The shipper contact and the receiver contact are collected at booking, not on the quote request. Both appear on the bill of lading.
@@ -56,7 +57,7 @@ Slice 3 builds only the statuses `booked` and `cancelled`. The later statuses (p
 - A 409 body is `{"detail": "<reason>"}`. A 400 body uses the usual field errors, for example `{"receiver_contact": {"phone": ["..."]}}`.
 - Reason texts from `check_bookable` (Slice 2): "The quote has expired.", "The freight class table has changed since this quote.", "The rates have changed since this quote.", "The pickup date is no longer available." They are checked in that order and the first failure is reported.
 - Texts (approved): "This quote has already been booked." (409); "This booking is already cancelled." (409); "Labels are not available for a cancelled booking." (409); "A phone number is required for the receiver when the quote includes a delivery appointment." (400, on `receiver_contact.phone`).
-- Order for 409 checks (approved): already booked first, then `check_bookable`.
+- Order for 409 checks (approved): already booked first, then the request's active booking, then the four reasons above. (Since Slice 5 backend change 3 all six live in `check_bookable`, in this order.)
 - A failed request saves nothing. The booking and its snapshot are created in one transaction.
 
 ## Models (names approved with the plan)
