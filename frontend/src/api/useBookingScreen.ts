@@ -28,20 +28,32 @@ export type BookingScreenState =
 
 type Result = Exclude<BookingScreenState, { status: "loading" }>;
 
+export type RequestRead =
+  | { kind: "ok"; request: SavedRequest }
+  | { kind: "notFound" }
+  | { kind: "failed" };
+
+// Reads one saved quote request (nothing is created). Also used by the booking confirmation.
+export async function loadRequest(id: number): Promise<RequestRead> {
+  try {
+    const { data, response } = await client.GET("/api/quote-requests/{id}/", {
+      params: { path: { id } },
+    });
+    if (data) return { kind: "ok", request: data };
+    return response.status === 404 ? { kind: "notFound" } : { kind: "failed" };
+  } catch {
+    return { kind: "failed" };
+  }
+}
+
 async function load(id: number): Promise<Result> {
   const read = await loadQuote(id);
   if (read.kind === "notFound") return { status: "notFound" };
   if (read.kind === "failed") return { status: "error" };
-  try {
-    // The request's number is only known from the quote, so this read follows the first.
-    const { data, response } = await client.GET("/api/quote-requests/{id}/", {
-      params: { path: { id: read.quote.quote_request } },
-    });
-    if (data) return { status: "ready", quote: read.quote, request: data };
-    return response.status === 404 ? { status: "notFound" } : { status: "error" };
-  } catch {
-    return { status: "error" };
-  }
+  // The request's number is only known from the quote, so this read follows the first.
+  const request = await loadRequest(read.quote.quote_request);
+  if (request.kind === "ok") return { status: "ready", quote: read.quote, request: request.request };
+  return request.kind === "notFound" ? { status: "notFound" } : { status: "error" };
 }
 
 // Reads the quote and its request (nothing is created). Screens use this hook, never the client

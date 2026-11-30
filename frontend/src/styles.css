@@ -466,3 +466,237 @@ select:focus-visible {
 .unbookable {
   margin-top: var(--panel-padding);
 }
+
+/* Booking confirmation, bill of lading and labels (screen 4). */
+a.button {
+  display: inline-block;
+  padding: 8px 16px;
+  border: 1px solid var(--blue);
+  border-radius: var(--radius);
+  background: var(--blue);
+  color: #ffffff;
+  font-size: var(--size-button);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+
+a.button.secondary {
+  background: #ffffff;
+  color: var(--blue);
+}
+
+a.button:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
+}
+
+button.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font-weight: var(--weight-normal);
+  text-decoration: underline;
+}
+
+.booking-number {
+  margin: 0 0 var(--row-padding);
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: var(--size-heading);
+  font-weight: var(--weight-medium);
+}
+
+.facts {
+  margin: 0 0 var(--panel-padding);
+}
+
+.facts > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border-row);
+}
+
+.facts dt {
+  color: var(--text-secondary);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.document {
+  max-width: 8.5in;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.document-bar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: var(--panel-padding);
+}
+
+.banner {
+  margin: 0 0 var(--panel-padding);
+  padding: var(--row-padding);
+  border: 2px solid var(--error);
+  border-radius: var(--radius);
+  color: var(--error);
+  font-weight: var(--weight-medium);
+}
+
+.bol {
+  padding: var(--panel-padding);
+  border: 1px solid var(--text);
+  background: #ffffff;
+}
+
+.bol header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-bottom: 2px solid var(--text);
+  margin-bottom: var(--row-padding);
+}
+
+.bol h1,
+.bol h2 {
+  margin: 0;
+}
+
+.bol h2 {
+  font-size: var(--size-table-heading);
+  color: var(--text-secondary);
+}
+
+.bol .booking-number {
+  margin: 0;
+}
+
+.parties {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--panel-padding);
+  margin-bottom: var(--panel-padding);
+}
+
+.party p {
+  margin: 0;
+}
+
+.units {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: var(--panel-padding);
+  font-size: var(--size-table-heading);
+}
+
+.units th,
+.units td {
+  padding: 4px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.label-text {
+  color: var(--text-secondary);
+  font-size: var(--size-table-heading);
+}
+
+.signatures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+  margin-top: 48px;
+}
+
+.signatures div {
+  padding-top: 4px;
+  border-top: 1px solid var(--text);
+  color: var(--text-secondary);
+  font-size: var(--size-table-heading);
+}
+
+.labels {
+  max-width: none;
+}
+
+.label {
+  display: flex;
+  flex-direction: column;
+  width: min(4in, 100%);
+  min-height: 6in;
+  margin: 0 auto var(--panel-padding);
+  padding: 0.25in;
+  border: 1px solid var(--text);
+  background: #ffffff;
+}
+
+.label p {
+  margin: 0 0 6px;
+}
+
+.label header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-bottom: 2px solid var(--text);
+  margin-bottom: 8px;
+}
+
+.label .unit-count {
+  font-size: 28px;
+  font-weight: var(--weight-medium);
+}
+
+.label .consignee {
+  font-size: var(--size-heading);
+  font-weight: var(--weight-medium);
+}
+
+.barcode-box {
+  margin-top: auto;
+}
+
+.barcode {
+  display: block;
+  width: 100%;
+  height: 70px;
+}
+
+.barcode-text {
+  margin: 4px 0 0;
+  text-align: center;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  .document {
+    max-width: none;
+    padding: 0;
+  }
+
+  .bol {
+    border: 0;
+  }
+
+  .label {
+    width: 4in;
+    height: 6in;
+    min-height: 0;
+    margin: 0;
+    border: 0;
+    overflow: hidden;
+    break-after: page;
+    break-inside: avoid;
+  }
+
+  .label:last-child {
+    break-after: auto;
+  }
+}

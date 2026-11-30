@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { json, limitsBody } from "../test/fakeApi";
 import { LIMITS, setup } from "../test/formHelpers";
+import { BOOKING as BOOKING_CASE_1 } from "../test/bookingData";
 import {
   DANA,
   DISPLAY_REQUEST,
@@ -397,13 +398,8 @@ test("a field's message is tied to the field and Back to quotes goes to the requ
   await waitFor(() => expect(router.state.location.pathname).toBe("/requests/7/quotes"));
 });
 
-// 13
-test("the stand-in confirmation shows the booking number", async () => {
-  open({}, ["/bookings/1"]);
+// 13 (the confirmation is its own screen now; its tests are in BookingConfirmedScreen.test.tsx)
+test("after booking, the confirmation page shows the booking number", async () => {
+  open({ [BOOKING]: () => json(BOOKING_CASE_1) }, ["/bookings/1"]);
   await screen.findByText("BK-000001");
-});
-
-test("the stand-in confirmation says plainly when the booking cannot be read", async () => {
-  open({ [BOOKING]: () => json({ detail: "boom" }, 500) }, ["/bookings/1"]);
-  await screen.findByText("We could not load the page. Please try again.");
 });
