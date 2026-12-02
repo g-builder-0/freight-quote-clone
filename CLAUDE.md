@@ -55,7 +55,7 @@ When you do ask:
 - Do not create files, documents or artifacts Graham did not ask for.
 
 ## 4. Git: commit and push together, after confirmation
-- Commit and push in a single chained command, for example `git commit -F <message file> && git push`.
+- Commit and push in a single chained command. In Windows PowerShell 5.1, which has no `&&`, use `git commit -F <message file>; if ($?) { git push }`.
 - Before running it, show Graham the exact commit message and the names of every file being committed, then wait for his confirmation. The confirmation covers both the commit and the push.
 - Stage files by name; do not stage everything blindly or include files Graham has not seen listed.
 - Never commit secrets, `.env` files, credentials, `settings.local.json`, databases or virtual environments. If one is about to be included, stop and say so.
