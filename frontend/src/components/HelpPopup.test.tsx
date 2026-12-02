@@ -126,3 +126,14 @@ test("a pop-up opens from the keyboard, closes with Escape and returns focus", a
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(document.activeElement).toBe(button);
 });
+
+// Slice 6, case 1: the box belongs to its own icon, so CSS can place it directly under it.
+test("a pop-up opens inside its own icon's wrapper, not as a separate page-level box", async () => {
+  setup();
+  await screen.findByRole("group", { name: "Pickup location" });
+  const button = screen.getByRole("button", { name: "Help: Liftgate" });
+  fireEvent.click(button);
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog.parentElement).toBe(button.parentElement);
+  expect(button.parentElement?.classList.contains("help")).toBe(true);
+});

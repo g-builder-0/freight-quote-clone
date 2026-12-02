@@ -12,7 +12,16 @@ import QuotesPage from "./pages/QuotesPage";
 function SiteFrame() {
   return (
     <>
-      <header className="site-header">Freight Quote Clone</header>
+      <header className="site-header">
+        <svg className="logo" viewBox="0 0 34 34" aria-hidden="true" focusable="false">
+          <rect x="1" y="1" width="32" height="32" rx="8" fill="#1b5faa" />
+          <rect x="6" y="9" width="14" height="12" rx="1.5" fill="#ffffff" />
+          <path d="M20 12h5l4 4v5h-9z" fill="#ddebfa" />
+          <circle cx="11" cy="24" r="2.6" fill="#12284c" stroke="#ffffff" strokeWidth="1.4" />
+          <circle cx="24" cy="24" r="2.6" fill="#12284c" stroke="#ffffff" strokeWidth="1.4" />
+        </svg>
+        Freight Quote Clone
+      </header>
       <main className="page">
         <Outlet />
       </main>

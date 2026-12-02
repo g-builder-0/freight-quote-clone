@@ -345,10 +345,23 @@ test("a booked booking shows four steps with only the first reached and current"
   expect(screen.getByRole("button", { name: "Cancel booking" })).toBeTruthy();
 });
 
+// Slice 6, case 4: the dot of a step is filled (class "reached") only once the step is reached.
+test("reached steps carry the reached class that fills their dot", async () => {
+  open({ [BOOKING_GET]: () => json(IN_TRANSIT_BOOKING) });
+  await screen.findByRole("heading", { name: "In transit" });
+  expect(steps().map((step) => step.classList.contains("reached"))).toEqual([
+    true,
+    true,
+    true,
+    false,
+  ]);
+});
+
 test("a picked-up booking names the status, shows when and where, and cannot be cancelled", async () => {
   const { api } = open({ [BOOKING_GET]: () => json(PICKED_UP_BOOKING) });
   await screen.findByRole("heading", { name: "Picked up" });
-  expect(steps()[1].textContent).toContain("Mon, Nov 30, 8:00 AM CST · Dallas, TX");
+  expect(steps()[1].textContent).toContain("Mon, Nov 30, 8:00 AM CST");
+  expect(steps()[1].querySelector(".timeline-line")?.textContent).toBe("Dallas, TX");
   expect(steps()[1].getAttribute("aria-current")).toBe("step");
   expect(steps()[0].getAttribute("aria-current")).toBeNull();
   expect(steps()[2].textContent).toContain("Not yet");
@@ -360,7 +373,8 @@ test("a picked-up booking names the status, shows when and where, and cannot be 
 test("an in-transit booking shows the note of its latest event", async () => {
   open({ [BOOKING_GET]: () => json(IN_TRANSIT_BOOKING) });
   await screen.findByRole("heading", { name: "In transit" });
-  expect(steps()[2].textContent).toContain("Memphis, TN");
+  const lines = Array.from(steps()[2].querySelectorAll(".timeline-line")).map((line) => line.textContent);
+  expect(lines).toEqual(["Memphis, TN", "Departed terminal"]);
   expect(steps()[2].textContent).toContain("Departed terminal");
   expect(steps()[2].getAttribute("aria-current")).toBe("step");
   expect(steps()[3].textContent).toContain("Not yet");

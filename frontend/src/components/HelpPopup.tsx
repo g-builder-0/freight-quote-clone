@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { HELP_TEXTS, type HelpTopic } from "./helpTexts";
 
 // A "?" button that opens a small help box. Opens from a mouse or the keyboard (Enter or Space
@@ -11,6 +11,18 @@ export default function HelpPopup({ topic, children }: { topic: HelpTopic; child
 
   useEffect(() => {
     if (open) dialog.current?.focus();
+  }, [open]);
+
+  // The box opens under its icon. If that would run past either side of the screen, shift it back
+  // inside (8 px margin).
+  useLayoutEffect(() => {
+    const box = dialog.current;
+    if (!open || !box) return;
+    box.style.left = "0px";
+    const { left, right } = box.getBoundingClientRect();
+    const width = document.documentElement.clientWidth;
+    if (right > width - 8) box.style.left = `${width - 8 - right}px`;
+    else if (left < 8) box.style.left = `${8 - left}px`;
   }, [open]);
 
   function close() {

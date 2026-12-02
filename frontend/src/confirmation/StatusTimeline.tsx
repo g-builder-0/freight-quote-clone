@@ -34,8 +34,8 @@ export default function StatusTimeline({ booking }: { booking: Booking }) {
             {done ? (
               <span className="timeline-detail">
                 {eventTime(done.when)}
-                {done.location && <> · {done.location}</>}
-                {done.note && <span className="timeline-note">{done.note}</span>}
+                {done.location && <span className="timeline-line">{done.location}</span>}
+                {done.note && <span className="timeline-line">{done.note}</span>}
               </span>
             ) : (
               <span className="timeline-detail">{confirmationMessages.notYet}</span>

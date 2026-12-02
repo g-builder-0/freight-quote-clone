@@ -34,16 +34,16 @@ A test fails if the committed file does not match what the code produces now.
 ## The front end (`frontend/`)
 A React, TypeScript and Vite app that talks to the API. So far it has the quote request form: page 1 asks for the pickup and delivery details and page 2 for the items, with a suggested freight class and a price estimate that update as you type. "Get quotes" creates the quote request and its quotes and moves on to the quotes screen: the newest set of quotes in a grid by delivery date, with a details pop-up for each quote (quotes that can no longer be booked stay visible, dimmed, with the reason). "Book this quote" opens the booking screen: the quote's summary above the shipper and receiver contacts and any special instructions, and one "Book for $…" button. The API judges the phone and email format and shows its message under the field; a quote that was booked or can no longer be booked says why and offers new quotes. A booking goes to the confirmation: the booking number, carrier, pickup and delivery dates and total, with links to the bill of lading and the pallet labels (each a printable page; the labels are one 4 by 6 inch label per unit with a Code 128 barcode) a status timeline (booked, picked up, in transit, delivered) and, while the booking is still `booked`, a "Cancel booking" dialog that asks for a reason. A cancelled booking keeps its bill of lading, marked cancelled, and has no labels. The designs are in `docs/slices/slice_05_screen_1_quote_form.md`, `docs/slices/slice_05_screen_2_quotes.md`, `docs/slices/slice_05_screen_3_booking.md` and `docs/slices/slice_05_screen_4_booking_confirmed.md`; pictures of the screens are in `docs/screenshots/`.
 
-Four of the screens, taken on 2026-11-30 from the running app (the rest are in [`docs/screenshots/`](docs/screenshots/)):
+Four of the screens, taken on 2026-12-01 from the running app (after the Slice 6 visual refresh) (the rest are in [`docs/screenshots/`](docs/screenshots/)):
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/screen2_quotes_desktop_1_date_grid.png" alt="The quotes screen: quotes in a grid by delivery date"><br>Quotes, by delivery date</td>
-    <td width="50%"><img src="docs/screenshots/screen3_booking_desktop_1_form_filled.png" alt="The booking screen: quote summary, shipper and receiver contacts, and the Book button"><br>Booking</td>
+    <td width="50%"><img src="docs/screenshots/slice6_quotes_desktop.png" alt="The quotes screen: quotes in a grid by delivery date"><br>Quotes, by delivery date</td>
+    <td width="50%"><img src="docs/screenshots/slice6_booking_desktop.png" alt="The booking screen: quote summary, shipper and receiver contacts, and the Book button"><br>Booking</td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/screen4_confirmation_phone_1_booked.png" alt="The booking confirmation on a phone, with links to the bill of lading and the pallet labels" width="300"><br>Confirmation (phone width)</td>
-    <td width="50%"><img src="docs/screenshots/screen4_labels_phone_4_labels.png" alt="Three pallet labels, each with a barcode" width="300"><br>Pallet labels, one per unit (phone width)</td>
+    <td width="50%"><img src="docs/screenshots/slice6_confirmation_phone.png" alt="The booking confirmation on a phone, with links to the bill of lading and the pallet labels" width="300"><br>Confirmation (phone width)</td>
+    <td width="50%"><img src="docs/screenshots/slice6_labels_phone.png" alt="Three pallet labels, each with a barcode" width="300"><br>Pallet labels, one per unit (phone width)</td>
   </tr>
 </table>
 

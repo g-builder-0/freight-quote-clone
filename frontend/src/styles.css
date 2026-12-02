@@ -12,7 +12,9 @@
   --panel-subtle: #f6f8fb;
   --tag-bg: #ddebfa;
   --tag-text: #0c3b73;
-  --page-bg: #ffffff;
+  --page-bg: #f1f5fa;
+  --card-shadow: 0 1px 3px rgb(18 40 76 / 10%), 0 4px 14px rgb(18 40 76 / 6%);
+  --blue-dark: #134a87;
   --error: #b3261e;
 
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -20,10 +22,12 @@
   --size-table-heading: 12px;
   --size-button: 13px;
   --size-heading: 20px;
+  --size-page-heading: 24px;
   --weight-normal: 400;
   --weight-medium: 500;
 
-  --radius: 5px;
+  --radius: 6px;
+  --radius-card: 10px;
   --panel-padding: 14px;
   --row-padding: 10px;
 }
@@ -42,11 +46,21 @@ body {
 }
 
 .site-header {
-  background: var(--navy);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(90deg, var(--navy), #1c3f73);
   color: #ffffff;
   padding: var(--panel-padding) 20px;
   font-size: var(--size-heading);
   font-weight: var(--weight-medium);
+  box-shadow: 0 2px 6px rgb(18 40 76 / 25%);
+}
+
+.logo {
+  flex: none;
+  width: 34px;
+  height: 34px;
 }
 
 .page {
@@ -56,14 +70,16 @@ body {
 }
 
 .panel {
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: var(--panel-padding);
+  border: 1px solid var(--border-row);
+  border-radius: var(--radius-card);
+  background: #ffffff;
+  box-shadow: var(--card-shadow);
+  padding: 20px;
 }
 
 .panel h1 {
   margin: 0 0 var(--row-padding);
-  font-size: var(--size-heading);
+  font-size: var(--size-page-heading);
   font-weight: var(--weight-medium);
 }
 
@@ -152,6 +168,13 @@ select {
   font: inherit;
 }
 
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgb(27 95 170 / 18%);
+}
+
 input[aria-invalid="true"],
 textarea[aria-invalid="true"],
 select[aria-invalid="true"] {
@@ -194,9 +217,23 @@ button {
   cursor: pointer;
 }
 
+button:hover:not(:disabled) {
+  background: var(--blue-dark);
+  border-color: var(--blue-dark);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
 button.secondary {
   background: #ffffff;
   color: var(--blue);
+}
+
+button.secondary:hover:not(:disabled) {
+  background: var(--panel-heading);
+  color: var(--blue-dark);
 }
 
 button:disabled {
@@ -218,12 +255,19 @@ select:focus-visible {
 }
 
 .help {
+  position: relative;
   display: inline-block;
 }
 
 .form fieldset > .help {
   float: right;
   margin-bottom: 4px;
+}
+
+.help-button:hover:not(:disabled) {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #ffffff;
 }
 
 .help-button {
@@ -236,13 +280,14 @@ select:focus-visible {
   border-color: var(--tag-bg);
 }
 
+/* The box sits directly under its own "?" (the .help wrapper is its anchor). HelpPopup nudges it
+   sideways when it would run off the screen. */
 .help-box {
-  position: fixed;
+  position: absolute;
   z-index: 10;
-  top: 25%;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(340px, 90vw);
+  top: calc(100% + 8px);
+  left: 0;
+  width: min(340px, calc(100vw - 32px));
   padding: var(--panel-padding);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -321,10 +366,12 @@ select:focus-visible {
 
 .date-column h2 {
   margin: 0 0 var(--row-padding);
-  padding: 6px var(--row-padding);
-  background: var(--panel-heading);
-  border: 1px solid var(--border);
+  padding: 8px var(--row-padding);
+  background: var(--navy);
+  color: #ffffff;
+  border: 1px solid var(--navy);
   border-radius: var(--radius);
+  letter-spacing: 0.04em;
   font-size: var(--size-table-heading);
   font-weight: var(--weight-medium);
   text-transform: uppercase;
@@ -340,11 +387,21 @@ select:focus-visible {
   text-align: left;
   background: #ffffff;
   color: var(--text);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-row);
+  border-radius: var(--radius-card);
+  box-shadow: var(--card-shadow);
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    border-color 120ms ease;
 }
 
+.quote-card:hover:not(:disabled),
 .quote-card:hover {
+  background: #ffffff;
   border-color: var(--blue);
+  transform: translateY(-2px);
+  box-shadow: 0 2px 6px rgb(18 40 76 / 14%), 0 8px 20px rgb(18 40 76 / 10%);
 }
 
 .quote-card .carrier {
@@ -377,9 +434,12 @@ select:focus-visible {
 }
 
 /* An unbookable quote is dimmed with colors, not opacity, so its text stays readable. */
-.quote-card.dimmed {
+.quote-card.dimmed,
+.quote-card.dimmed:hover {
   background: var(--panel-subtle);
   color: var(--text-secondary);
+  transform: none;
+  box-shadow: none;
 }
 
 .dialog-backdrop {
@@ -532,16 +592,40 @@ button.link {
 }
 
 .timeline-step {
+  position: relative;
   display: flex;
   flex-direction: column;
-  padding: 6px 0 6px 18px;
+  padding: 6px 0 10px 26px;
   border-left: 3px solid var(--border-row);
   color: var(--text-secondary);
 }
 
+/* The dot: empty for a step not yet reached, filled when reached. */
+.timeline-step::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: -9px;
+  width: 15px;
+  height: 15px;
+  box-sizing: border-box;
+  border: 3px solid var(--border);
+  border-radius: 50%;
+  background: #ffffff;
+}
+
 .timeline-step.reached {
-  border-left-color: currentColor;
+  border-left-color: var(--navy);
   color: inherit;
+}
+
+.timeline-step.reached::before {
+  border-color: var(--navy);
+  background: var(--navy);
+}
+
+.timeline-step[aria-current="step"]::before {
+  box-shadow: 0 0 0 4px rgb(27 95 170 / 25%);
 }
 
 .timeline-step[aria-current="step"] .timeline-label {
@@ -552,7 +636,8 @@ button.link {
   color: var(--text-secondary);
 }
 
-.timeline-note {
+/* Location and note each get their own line, so a city and state never split across lines. */
+.timeline-line {
   display: block;
 }
 
@@ -575,6 +660,11 @@ button.link {
   border-radius: var(--radius);
   color: var(--error);
   font-weight: var(--weight-medium);
+}
+
+.bol,
+.label {
+  background: #ffffff;
 }
 
 .bol {
