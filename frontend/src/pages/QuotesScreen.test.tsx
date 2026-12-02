@@ -331,3 +331,33 @@ test("a fee the shipper asked for never shows 'Added because', even if the API s
   expect(within(dialog).queryByText(/made-up reason text/)).toBeNull();
   expect(within(dialog).getAllByText(/Added because:/).length).toBe(1);
 });
+
+// Slice 7: badges, logo, route graphic and skeleton on the real screen.
+test("cards show badges and carrier logos; the route graphic repeats the cities", async () => {
+  open();
+  await screen.findByRole("region", { name: "Your shipment" });
+  const cheap = await card(/Cheap and Slow/);
+  expect(within(cheap).getByText("Lowest price")).toBeTruthy();
+  expect(within(cheap).queryByText("Fastest")).toBeNull();
+  // Mid and Fast both take one day, so both are Fastest.
+  expect(within(await card(/^Mid/)).getByText("Fastest")).toBeTruthy();
+  expect(within(await card(/^Fast/)).getByText("Fastest")).toBeTruthy();
+  const logo = cheap.querySelector(".carrier-logo");
+  expect(logo?.textContent).toBe("CS");
+  expect(logo?.getAttribute("aria-hidden")).toBe("true");
+  const route = document.querySelector(".route-line");
+  expect(route?.getAttribute("aria-hidden")).toBe("true");
+  expect(route?.textContent).toContain("Allen, TX");
+  expect(route?.textContent).toContain("Dallas, TX");
+  // The full text line stays for screen readers.
+  expect(screen.getByText("Allen, TX 75002 to Dallas, TX 75201")).toBeTruthy();
+});
+
+// Slice 7 example 9
+test("while loading there are skeleton shapes and the same status text; then they are gone", async () => {
+  open();
+  const status = (await screen.findByText("Loading your quotes…")).closest('[role="status"]');
+  expect(status?.querySelector(".skeleton")?.getAttribute("aria-hidden")).toBe("true");
+  await screen.findByRole("region", { name: "Your shipment" });
+  expect(document.querySelector(".skeleton")).toBeNull();
+});

@@ -4,6 +4,7 @@ import { readBillOfLading, readBooking, type Booking } from "../api/bookingReads
 import { useLoaded, type Read } from "../api/useLoaded";
 import { loadQuote, loadRequest } from "../api/useBookingScreen";
 import type { SavedRequest } from "../api/useQuotesScreen";
+import Skeleton from "../components/Skeleton";
 import CancelDialog from "../confirmation/CancelDialog";
 import { confirmationMessages } from "../confirmation/messages";
 import { carrierNameOf, statusLabel } from "../confirmation/format";
@@ -47,7 +48,7 @@ export default function BookingConfirmedPage() {
   const form = useForm();
   const navigate = useNavigate();
 
-  if (state.status === "loading") return <p role="status">{confirmationMessages.loading}</p>;
+  if (state.status === "loading") return <Skeleton message={confirmationMessages.loading} variant="panel" />;
   if (state.status === "error") {
     return (
       <section className="panel">

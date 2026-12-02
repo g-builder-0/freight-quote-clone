@@ -22,3 +22,4 @@ test("the header shows the logo mark, hidden from screen readers, beside the sit
   expect(logo?.getAttribute("aria-hidden")).toBe("true");
   expect(logo?.getAttribute("focusable")).toBe("false");
 });
+

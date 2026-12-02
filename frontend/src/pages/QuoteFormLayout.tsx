@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Outlet, useNavigate } from "react-router";
+import Skeleton from "../components/Skeleton";
 import { createQuoteRequest, createQuotes } from "../api/createQuotes";
 import type { SavedRequest } from "../api/useQuotesScreen";
 import { useLimits, type Limits } from "../api/useLimits";
@@ -13,7 +14,7 @@ import { Context, type Phase } from "./formContext";
 // keep it. A reload starts again from empty (see the spec: question 2).
 export default function QuoteFormLayout() {
   const limitsState = useLimits();
-  if (limitsState.status === "loading") return <p>Loading…</p>;
+  if (limitsState.status === "loading") return <Skeleton message="Loading…" variant="panel" />;
   if (limitsState.status === "error") return <p>{generalMessages.pageFailed}</p>;
   return <FormState limits={limitsState.limits} />;
 }

@@ -289,3 +289,16 @@ test("every field has a label and each radio group has a name", async () => {
     expect(radio.closest("fieldset")?.querySelector("legend")?.textContent).toBeTruthy();
   }
 });
+
+// Slice 7 example 7
+test("page 1 shows the hero with its three steps; page 2 does not", async () => {
+  setup();
+  const hero = await screen.findByRole("region", { name: "How it works" });
+  expect(within(hero).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+    "Tell us what you are shipping",
+    "Compare quotes",
+    "Book and print your documents",
+  ]);
+  await goToPage2();
+  expect(screen.queryByRole("region", { name: "How it works" })).toBeNull();
+});

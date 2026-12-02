@@ -1,4 +1,5 @@
 import { Outlet, Route, Routes } from "react-router";
+import StepBar from "./components/StepBar";
 import BillOfLadingPage from "./pages/BillOfLadingPage";
 import BookingConfirmedPage from "./pages/BookingConfirmedPage";
 import BookingPage from "./pages/BookingPage";
@@ -22,6 +23,7 @@ function SiteFrame() {
         </svg>
         Freight Quote Clone
       </header>
+      <StepBar />
       <main className="page">
         <Outlet />
       </main>

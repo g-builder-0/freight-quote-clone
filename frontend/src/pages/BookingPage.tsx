@@ -7,6 +7,8 @@ import { mapBookingErrors } from "../booking/messages";
 import { emptyBooking, type BookingValues, type ContactValues } from "../booking/types";
 import { bookingMessages, validateBooking, type BookingProblems } from "../booking/validate";
 import { TextAreaField, TextField } from "../components/Fields";
+import RouteLine from "../components/RouteLine";
+import Skeleton from "../components/Skeleton";
 import {
   carrierName,
   dayLabel,
@@ -25,7 +27,7 @@ export default function BookingPage() {
   const form = useForm();
   const navigate = useNavigate();
 
-  if (state.status === "loading") return <p role="status">{bookingMessages.loading}</p>;
+  if (state.status === "loading") return <Skeleton message={bookingMessages.loading} variant="panel" />;
   if (state.status === "error") {
     return (
       <section className="panel">
@@ -92,6 +94,7 @@ function Summary({ quote, request }: { quote: Quote; request: SavedRequest }) {
         Delivery {dayLabel(quote.estimated_delivery_date)} ({days(quote.transit_days)})
       </p>
       {quote.bookable && <p>{expiryShort(quote.expires_at, now)}</p>}
+      <RouteLine request={request} />
       <p>{routeSummary(request)}</p>
       <p>Pickup {dayLabel(request.pickup_date)}</p>
       <p>{itemsSummary(request)}</p>

@@ -1,6 +1,10 @@
 import { useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useQuotesScreen, type Quote, type SavedRequest } from "../api/useQuotesScreen";
+import Skeleton from "../components/Skeleton";
+import RouteLine from "../components/RouteLine";
+import CarrierLogo from "../quotes/CarrierLogo";
+import { badgesByQuote } from "../quotes/badges";
 import QuoteDetails from "../quotes/QuoteDetails";
 import {
   carrierName,
@@ -33,7 +37,7 @@ export default function QuotesPage() {
     navigate("/");
   };
 
-  if (state.status === "loading") return <p role="status">{MESSAGES.loading}</p>;
+  if (state.status === "loading") return <Skeleton message={MESSAGES.loading} variant="cards" />;
   if (state.status === "error") {
     return (
       <section className="panel">
@@ -89,6 +93,7 @@ function QuotesList({
   const [open, setOpen] = useState<Quote | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   const [now] = useState(() => new Date()); // read once, so a re-render never changes the text
+  const badges = badgesByQuote(quotes);
 
   function close() {
     setOpen(null);
@@ -100,6 +105,7 @@ function QuotesList({
       <section className="panel">
         <h1>Your quotes</h1>
         <section className="summary" aria-label="Your shipment">
+          <RouteLine request={request} />
           <p>{routeSummary(request)}</p>
           <p>Pickup {dayLabel(request.pickup_date)}</p>
           <p>{itemsSummary(request)}</p>
@@ -122,7 +128,10 @@ function QuotesList({
                   setOpen(quote);
                 }}
               >
-                <span className="carrier">{carrierName(quote)}</span>
+                <span className="carrier">
+                  <CarrierLogo name={carrierName(quote)} />
+                  {carrierName(quote)}
+                </span>
                 <span className="total-price">{money(quote.total)}</span>
                 <span className="transit">{days(quote.transit_days)}</span>
                 {quote.bookable ? (
@@ -135,6 +144,18 @@ function QuotesList({
                   </span>
                 ) : (
                   <span className="reason">{quote.not_bookable_reason}</span>
+                )}
+                {badges.has(quote.id) && (
+                  <span className="badges">
+                    {badges.get(quote.id)?.map((badge) => (
+                      <span
+                        key={badge}
+                        className={badge === "Fastest" ? "badge fastest" : "badge lowest"}
+                      >
+                        {badge}
+                      </span>
+                    ))}
+                  </span>
                 )}
               </button>
             ))}

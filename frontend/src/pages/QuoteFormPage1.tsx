@@ -6,6 +6,7 @@ import { generalMessages } from "../form/messages";
 import { STATES } from "../form/states";
 import { LOCATION_TYPES, type Address } from "../form/types";
 import { validatePage1 } from "../form/validate";
+import Hero from "../components/Hero";
 import { useForm } from "./formContext";
 
 // Opening or reloading /items with nothing typed lands here, with a plain message saying why.
@@ -116,48 +117,51 @@ export default function QuoteFormPage1() {
   }
 
   return (
-    <form
-      className="panel form"
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        next();
-      }}
-    >
-      <h1>Where is your freight going?</h1>
-      {f.notice && (
-        <p role="status" className="notice">
-          {f.notice}
-        </p>
-      )}
-      <AddressGroup side="origin" title="Pickup location" typeTitle="Pickup location type" />
-      <AddressGroup side="destination" title="Delivery location" typeTitle="Delivery location type" />
-      <TextField
-        label="Pickup date"
-        type="date"
-        value={f.values.pickupDate}
-        onChange={(v) => f.change((values) => ({ ...values, pickupDate: v }), "pickupDate")}
-        onBlur={() => f.setProblem("pickupDate", validatePage1(f.values).pickupDate ?? null)}
-        error={f.problems.pickupDate}
-      />
-      <fieldset>
-        <legend>Extra services</legend>
-        <CheckField
-          label="Liftgate"
-          checked={f.values.liftgate}
-          onChange={(checked) => f.change((v) => ({ ...v, liftgate: checked }))}
-          help={<HelpPopup topic="Liftgate" />}
+    <>
+    <Hero />
+      <form
+        className="panel form"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          next();
+        }}
+      >
+        <h1>Where is your freight going?</h1>
+        {f.notice && (
+          <p role="status" className="notice">
+            {f.notice}
+          </p>
+        )}
+        <AddressGroup side="origin" title="Pickup location" typeTitle="Pickup location type" />
+        <AddressGroup side="destination" title="Delivery location" typeTitle="Delivery location type" />
+        <TextField
+          label="Pickup date"
+          type="date"
+          value={f.values.pickupDate}
+          onChange={(v) => f.change((values) => ({ ...values, pickupDate: v }), "pickupDate")}
+          onBlur={() => f.setProblem("pickupDate", validatePage1(f.values).pickupDate ?? null)}
+          error={f.problems.pickupDate}
         />
-        <CheckField
-          label="Appointment"
-          checked={f.values.appointment}
-          onChange={(checked) => f.change((v) => ({ ...v, appointment: checked }))}
-          help={<HelpPopup topic="Appointment" />}
-        />
-      </fieldset>
-      <div className="actions">
-        <button type="submit">Next</button>
-      </div>
-    </form>
+        <fieldset>
+          <legend>Extra services</legend>
+          <CheckField
+            label="Liftgate"
+            checked={f.values.liftgate}
+            onChange={(checked) => f.change((v) => ({ ...v, liftgate: checked }))}
+            help={<HelpPopup topic="Liftgate" />}
+          />
+          <CheckField
+            label="Appointment"
+            checked={f.values.appointment}
+            onChange={(checked) => f.change((v) => ({ ...v, appointment: checked }))}
+            help={<HelpPopup topic="Appointment" />}
+          />
+        </fieldset>
+        <div className="actions">
+          <button type="submit">Next</button>
+        </div>
+      </form>
+    </>
   );
 }
