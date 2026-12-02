@@ -14,9 +14,10 @@ Details, rules and worked examples are in the slice specs in `docs/slices/`.
 | `GET /api/quote-requests/{id}/quotes/` | Every quote made for the request. |
 | `GET /api/quotes/{id}/` | One quote with its line items. |
 | `POST /api/quotes/{id}/bookings/` | Book a quote (shipper and receiver contacts, optional instructions). |
-| `GET /api/bookings/{id}/` | One booking. |
+| `GET /api/bookings/{id}/` | One booking, with its tracking events. |
 | `GET /api/bookings/{id}/bill-of-lading/` | The bill of lading snapshot. |
 | `GET /api/bookings/{id}/labels/` | Pallet labels, one per unit (409 if cancelled). |
+| `GET /api/bookings/{id}/events/` | Tracking events (picked up, in transit, delivered), oldest first. Read-only. |
 | `POST /api/bookings/{id}/cancel/` | Cancel a booking with a reason. |
 | `POST /api/class-preview/` | Density and suggested class for one unit; saves nothing. |
 | `GET /api/limits/` | The size, weight and text-length limits the API enforces, for counters and messages. |
@@ -31,7 +32,7 @@ Details, rules and worked examples are in the slice specs in `docs/slices/`.
 A test fails if the committed file does not match what the code produces now.
 
 ## The front end (`frontend/`)
-A React, TypeScript and Vite app that talks to the API. So far it has the quote request form: page 1 asks for the pickup and delivery details and page 2 for the items, with a suggested freight class and a price estimate that update as you type. "Get quotes" creates the quote request and its quotes and moves on to the quotes screen: the newest set of quotes in a grid by delivery date, with a details pop-up for each quote (quotes that can no longer be booked stay visible, dimmed, with the reason). "Book this quote" opens the booking screen: the quote's summary above the shipper and receiver contacts and any special instructions, and one "Book for $…" button. The API judges the phone and email format and shows its message under the field; a quote that was booked or can no longer be booked says why and offers new quotes. A booking goes to the confirmation: the booking number, carrier, pickup and delivery dates and total, with links to the bill of lading and the pallet labels (each a printable page; the labels are one 4 by 6 inch label per unit with a Code 128 barcode) and a "Cancel booking" dialog that asks for a reason. A cancelled booking keeps its bill of lading, marked cancelled, and has no labels. The designs are in `docs/slices/slice_05_screen_1_quote_form.md`, `docs/slices/slice_05_screen_2_quotes.md`, `docs/slices/slice_05_screen_3_booking.md` and `docs/slices/slice_05_screen_4_booking_confirmed.md`; pictures of the screens are in `docs/screenshots/`.
+A React, TypeScript and Vite app that talks to the API. So far it has the quote request form: page 1 asks for the pickup and delivery details and page 2 for the items, with a suggested freight class and a price estimate that update as you type. "Get quotes" creates the quote request and its quotes and moves on to the quotes screen: the newest set of quotes in a grid by delivery date, with a details pop-up for each quote (quotes that can no longer be booked stay visible, dimmed, with the reason). "Book this quote" opens the booking screen: the quote's summary above the shipper and receiver contacts and any special instructions, and one "Book for $…" button. The API judges the phone and email format and shows its message under the field; a quote that was booked or can no longer be booked says why and offers new quotes. A booking goes to the confirmation: the booking number, carrier, pickup and delivery dates and total, with links to the bill of lading and the pallet labels (each a printable page; the labels are one 4 by 6 inch label per unit with a Code 128 barcode) a status timeline (booked, picked up, in transit, delivered) and, while the booking is still `booked`, a "Cancel booking" dialog that asks for a reason. A cancelled booking keeps its bill of lading, marked cancelled, and has no labels. The designs are in `docs/slices/slice_05_screen_1_quote_form.md`, `docs/slices/slice_05_screen_2_quotes.md`, `docs/slices/slice_05_screen_3_booking.md` and `docs/slices/slice_05_screen_4_booking_confirmed.md`; pictures of the screens are in `docs/screenshots/`.
 
 Four of the screens, taken on 2026-11-30 from the running app (the rest are in [`docs/screenshots/`](docs/screenshots/)):
 
@@ -74,5 +75,5 @@ Other commands, run in `frontend/`:
 - Accessorial fees ignore which end of the trip they apply to.
 - No reweigh or reclassification adjustment after booking.
 - Per-request quote history is unpaginated (3 quotes per click); pagination belongs on a future "all my quotes" list.
-- Bookings: the bill of lading has no payment terms and no PDF form; a booking cannot be edited (only cancelled); no reweigh adjustment; no tracking statuses beyond `booked` and `cancelled` (Slice 4).
+- Bookings: the bill of lading has no payment terms and no PDF form; a booking cannot be edited (only cancelled, and only while `booked`); no reweigh adjustment. Tracking events (Slice 4) are recorded by staff in the Django admin screen ("Tracking events") or with `python manage.py advance_booking BK-000001 picked_up --location "Dallas, TX"`; the API only lists them, because it has no sign-in to say who may record one.
 - No authentication yet: anyone who knows or guesses a record's number can read or cancel it. This is fine for a local demo and not safe for real use (see `docs/decisions.md`).

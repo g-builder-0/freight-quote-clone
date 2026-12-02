@@ -21,7 +21,7 @@ const BOOK = "POST /api/quotes/32/bookings/";
 const BOOKING = "GET /api/bookings/1/";
 const QUOTES_LIST = "GET /api/quote-requests/7/quotes/";
 
-const BOOKED = { id: 1, booking_number: "BK-000001", status: "booked" };
+const BOOKED = { id: 1, booking_number: "BK-000001", status: "booked", events: [] };
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });

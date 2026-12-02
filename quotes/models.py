@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from decimal import Decimal
 
+from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
@@ -383,7 +384,19 @@ class QuotedUnit(ImmutableModel):
 
 class BookingStatus(models.TextChoices):
     BOOKED = "booked", "Booked"
+    PICKED_UP = "picked_up", "Picked up"
+    IN_TRANSIT = "in_transit", "In transit"
+    DELIVERED = "delivered", "Delivered"
     CANCELLED = "cancelled", "Cancelled"
+
+
+# The statuses a tracking event can record. Booking and cancelling are not events: the booking
+# already carries booked_at, cancelled_at and cancel_reason.
+TRACKING_STATUSES = [
+    (BookingStatus.PICKED_UP.value, BookingStatus.PICKED_UP.label),
+    (BookingStatus.IN_TRANSIT.value, BookingStatus.IN_TRANSIT.label),
+    (BookingStatus.DELIVERED.value, BookingStatus.DELIVERED.label),
+]
 
 
 class Booking(models.Model):
@@ -458,6 +471,12 @@ class Booking(models.Model):
         self.bill_of_lading = snapshot
         self._update_fields(["bill_of_lading"])
 
+    def mark_status(self, new_status: str) -> None:
+        """Change only the status (a tracking step). The booking service asks `can_transition`
+        first; this does not check."""
+        self.status = new_status
+        self._update_fields(["status"])
+
     def mark_cancelled(self, reason: str, now) -> None:
         """Record a cancellation: the status, the time and the reason, and nothing else.
 
@@ -468,3 +487,29 @@ class Booking(models.Model):
         self.cancelled_at = now
         self.cancel_reason = reason
         self._update_fields(["status", "cancelled_at", "cancel_reason"])
+
+
+class TrackingEvent(ImmutableModel):
+    """One step of a booking's journey: picked up, in transit or delivered.
+
+    History, so it is created once and never changed; a correction is a new event. `source` says
+    how it was recorded ("admin" or "command" now; "api" once the API may record events) and
+    `recorded_by` is the staff account when there was one. Neither is shown by the API.
+    """
+
+    booking = models.ForeignKey(Booking, on_delete=models.PROTECT, related_name="events")
+    status = models.CharField(max_length=20, choices=TRACKING_STATUSES)
+    occurred_at = models.DateTimeField()
+    location = models.CharField(max_length=100, blank=True)
+    note = models.CharField(max_length=200, blank=True)
+    recorded_at = models.DateTimeField()
+    source = models.CharField(max_length=20)
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self) -> str:
+        return f"{self.booking.booking_number} {self.status}"

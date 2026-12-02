@@ -6,7 +6,8 @@ import { loadQuote, loadRequest } from "../api/useBookingScreen";
 import type { SavedRequest } from "../api/useQuotesScreen";
 import CancelDialog from "../confirmation/CancelDialog";
 import { confirmationMessages } from "../confirmation/messages";
-import { carrierNameOf } from "../confirmation/format";
+import { carrierNameOf, statusLabel } from "../confirmation/format";
+import StatusTimeline from "../confirmation/StatusTimeline";
 import { dayLabel, money } from "../quotes/format";
 import { useForm } from "./formContext";
 
@@ -17,14 +18,14 @@ type Confirmation = {
   request: SavedRequest | null; // for "Get new quotes"; null when it could not be read
 };
 
-// Reads the booking, then the bill of lading (a booked booking only) and the quote together,
+// Reads the booking, then the bill of lading (a booking that is not cancelled) and the quote together,
 // then the quote's request. A date or the request that cannot be read does not stop the page.
 async function loadConfirmation(id: number): Promise<Read<Confirmation>> {
   const found = await readBooking(id);
   if (found.kind !== "ok") return found;
   const booking = found.data;
   const [bol, quote] = await Promise.all([
-    booking.status === "booked" ? readBillOfLading(id) : Promise.resolve(null),
+    booking.status !== "cancelled" ? readBillOfLading(id) : Promise.resolve(null),
     loadQuote(booking.quote),
   ]);
   const request = quote.kind === "ok" ? await loadRequest(quote.quote.quote_request) : null;
@@ -88,9 +89,9 @@ function Page({ id, data }: { id: number; data: Confirmation }) {
   const booking = updated ?? data.booking;
   const cancelled = booking.status === "cancelled";
   useEffect(() => {
-    // After cancelling here the button that had the focus is gone; the heading takes it.
-    if (cancelled && changedHere.current) heading.current?.focus();
-  }, [cancelled]);
+    // After the status changed here the button that had the focus is gone; the heading takes it.
+    if (changedHere.current) heading.current?.focus();
+  }, [booking.status]);
 
   function applyCancelled(next: Booking) {
     changedHere.current = true;
@@ -105,7 +106,8 @@ function Page({ id, data }: { id: number; data: Confirmation }) {
 
   async function reread() {
     const again = await readBooking(id);
-    if (again.kind === "ok" && again.data.status === "cancelled") applyCancelled(again.data);
+    // The booking changed since this page was read (cancelled, or picked up): show it as it is now.
+    if (again.kind === "ok" && again.data.status !== booking.status) applyCancelled(again.data);
   }
 
   function newQuotes() {
@@ -119,7 +121,7 @@ function Page({ id, data }: { id: number; data: Confirmation }) {
   return (
     <section className="panel">
       <h1 ref={heading} tabIndex={-1}>
-        {cancelled ? "Cancelled" : "Booked"}
+        {statusLabel(booking.status)}
       </h1>
       <p className="booking-number">{booking.booking_number}</p>
       {cancelled ? (
@@ -155,6 +157,7 @@ function Page({ id, data }: { id: number; data: Confirmation }) {
               <dd>{money(booking.confirmation_total)}</dd>
             </div>
           </dl>
+          <StatusTimeline booking={booking} />
           <div className="actions">
             <Link className="button secondary" to={`/bookings/${id}/bill-of-lading`}>
               Bill of lading
@@ -163,11 +166,13 @@ function Page({ id, data }: { id: number; data: Confirmation }) {
               Pallet labels
             </Link>
           </div>
-          <p>
-            <button ref={opener} type="button" className="link" onClick={() => setAsking(true)}>
-              Cancel booking
-            </button>
-          </p>
+          {booking.status === "booked" && (
+            <p>
+              <button ref={opener} type="button" className="link" onClick={() => setAsking(true)}>
+                Cancel booking
+              </button>
+            </p>
+          )}
         </>
       )}
       {asking && (

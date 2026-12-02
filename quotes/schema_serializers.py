@@ -12,7 +12,7 @@ from drf_spectacular.utils import OpenApiResponse
 from rest_framework import serializers
 
 from . import contacts
-from .serializers import PricePreviewPriceSerializer, QuoteSerializer
+from .serializers import PricePreviewPriceSerializer, QuoteSerializer, TrackingEventSerializer
 
 
 class ContactBodySerializer(serializers.Serializer):
@@ -111,6 +111,12 @@ class LabelSerializer(serializers.Serializer):
 
 class LabelsResponseSerializer(serializers.Serializer):
     labels = LabelSerializer(many=True)
+
+
+class TrackingEventsResponseSerializer(serializers.Serializer):
+    """The tracking events of a booking, oldest first."""
+
+    events = TrackingEventSerializer(many=True)
 
 
 class QuotesResponseSerializer(serializers.Serializer):

@@ -21,6 +21,7 @@ export const BOOKING = {
   special_instructions: CASE1_INSTRUCTIONS,
   cancelled_at: null,
   cancel_reason: "",
+  events: [],
 };
 
 // Cancelled at 10:00 with the reason of Case 4g.
@@ -123,3 +124,36 @@ export const LABELS = LABEL_UNITS.map(([unit_type, weight_lb, freight_class, des
   carrier_name: "Cheap and Slow",
   pickup_date: "2026-12-07",
 }));
+
+// Slice 4: a booking that has been picked up (Mon 2026-11-30 08:00 Chicago, Dallas) and is in
+// transit (15:30 Chicago, Memphis, with a note). Values are made up; the statuses and the order
+// are from the Slice 4 spec.
+export const PICKED_UP_EVENT = {
+  status: "picked_up",
+  occurred_at: "2026-11-30T14:00:00Z",
+  location: "Dallas, TX",
+  note: "",
+};
+export const IN_TRANSIT_EVENT = {
+  status: "in_transit",
+  occurred_at: "2026-11-30T21:30:00Z",
+  location: "Memphis, TN",
+  note: "Departed terminal",
+};
+export const DELIVERED_EVENT = {
+  status: "delivered",
+  occurred_at: "2026-12-03T17:15:00Z",
+  location: "Atlanta, GA",
+  note: "Signed M. Bell",
+};
+export const PICKED_UP_BOOKING = { ...BOOKING, status: "picked_up", events: [PICKED_UP_EVENT] };
+export const IN_TRANSIT_BOOKING = {
+  ...BOOKING,
+  status: "in_transit",
+  events: [PICKED_UP_EVENT, IN_TRANSIT_EVENT],
+};
+export const DELIVERED_BOOKING = {
+  ...BOOKING,
+  status: "delivered",
+  events: [PICKED_UP_EVENT, IN_TRANSIT_EVENT, DELIVERED_EVENT],
+};

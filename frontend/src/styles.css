@@ -525,6 +525,37 @@ button.link {
   margin: 0;
 }
 
+.timeline {
+  margin: 0 0 var(--panel-padding);
+  padding: 0;
+  list-style: none;
+}
+
+.timeline-step {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 0 6px 18px;
+  border-left: 3px solid var(--border-row);
+  color: var(--text-secondary);
+}
+
+.timeline-step.reached {
+  border-left-color: currentColor;
+  color: inherit;
+}
+
+.timeline-step[aria-current="step"] .timeline-label {
+  font-weight: var(--weight-medium);
+}
+
+.timeline-detail {
+  color: var(--text-secondary);
+}
+
+.timeline-note {
+  display: block;
+}
+
 .document {
   max-width: 8.5in;
   margin: 0 auto;

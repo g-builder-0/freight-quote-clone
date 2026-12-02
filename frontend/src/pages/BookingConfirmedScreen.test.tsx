@@ -7,6 +7,9 @@ import {
   BILL_OF_LADING,
   BOOKING,
   CANCELLED_BOOKING,
+  DELIVERED_BOOKING,
+  IN_TRANSIT_BOOKING,
+  PICKED_UP_BOOKING,
   CASE1_QUOTE,
 } from "../test/bookingData";
 import { DISPLAY_REQUEST, NOW } from "../test/quoteData";
@@ -320,4 +323,84 @@ test("the confirmation links and buttons can be reached from the keyboard", asyn
   ]) {
     expect(element.tabIndex).toBeGreaterThanOrEqual(0);
   }
+});
+
+// Slice 4, case 14: the status timeline.
+const steps = () =>
+  within(screen.getByRole("list", { name: "Shipment progress" })).getAllByRole("listitem");
+const stepNames = () => steps().map((step) => step.querySelector(".timeline-label")?.textContent);
+
+test("a booked booking shows four steps with only the first reached and current", async () => {
+  open();
+  await screen.findByRole("heading", { name: "Booked" });
+  expect(stepNames()).toEqual(["Booked", "Picked up", "In transit", "Delivered"]);
+  expect(steps()[0].textContent).toContain("Wed, Nov 25, 9:30 AM CST");
+  for (const step of steps().slice(1)) expect(step.textContent).toContain("Not yet");
+  expect(steps().map((step) => step.getAttribute("aria-current"))).toEqual([
+    "step",
+    null,
+    null,
+    null,
+  ]);
+  expect(screen.getByRole("button", { name: "Cancel booking" })).toBeTruthy();
+});
+
+test("a picked-up booking names the status, shows when and where, and cannot be cancelled", async () => {
+  const { api } = open({ [BOOKING_GET]: () => json(PICKED_UP_BOOKING) });
+  await screen.findByRole("heading", { name: "Picked up" });
+  expect(steps()[1].textContent).toContain("Mon, Nov 30, 8:00 AM CST · Dallas, TX");
+  expect(steps()[1].getAttribute("aria-current")).toBe("step");
+  expect(steps()[0].getAttribute("aria-current")).toBeNull();
+  expect(steps()[2].textContent).toContain("Not yet");
+  expect(screen.queryByRole("button", { name: "Cancel booking" })).toBeNull();
+  expect(screen.getByRole("link", { name: "Pallet labels" })).toBeTruthy();
+  expect(api.count(BOL)).toBe(1);
+});
+
+test("an in-transit booking shows the note of its latest event", async () => {
+  open({ [BOOKING_GET]: () => json(IN_TRANSIT_BOOKING) });
+  await screen.findByRole("heading", { name: "In transit" });
+  expect(steps()[2].textContent).toContain("Memphis, TN");
+  expect(steps()[2].textContent).toContain("Departed terminal");
+  expect(steps()[2].getAttribute("aria-current")).toBe("step");
+  expect(steps()[3].textContent).toContain("Not yet");
+});
+
+test("a delivered booking has every step reached, the last one current, and no cancel button", async () => {
+  open({ [BOOKING_GET]: () => json(DELIVERED_BOOKING) });
+  await screen.findByRole("heading", { name: "Delivered" });
+  for (const step of steps()) expect(step.textContent).not.toContain("Not yet");
+  expect(steps()[3].textContent).toContain("Signed M. Bell");
+  expect(steps().map((step) => step.getAttribute("aria-current"))).toEqual([null, null, null, "step"]);
+  expect(screen.queryByRole("button", { name: "Cancel booking" })).toBeNull();
+});
+
+test("a cancelled booking has no timeline", async () => {
+  open({ [BOOKING_GET]: () => json(CANCELLED_BOOKING) });
+  await screen.findByRole("heading", { name: "Cancelled" });
+  expect(screen.queryByRole("list", { name: "Shipment progress" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Cancel booking" })).toBeNull();
+});
+
+// Case 15
+test("a 409 because the booking was picked up shows the message, then the new status", async () => {
+  const second = gate();
+  let reads = 0;
+  const { api } = open({
+    [BOOKING_GET]: async () => {
+      reads += 1;
+      if (reads === 1) return json(BOOKING);
+      await second.promise;
+      return json(PICKED_UP_BOOKING);
+    },
+    [CANCEL]: () =>
+      json({ detail: "A booking that is picked up cannot be cancelled." }, 409),
+  });
+  const box = await cancelWith("Shipment date changed");
+  await within(box).findByText("A booking that is picked up cannot be cancelled.");
+  second.open();
+  await screen.findByRole("heading", { name: "Picked up" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Cancel booking" })).toBeNull();
+  expect(api.count(BOOKING_GET)).toBe(2);
 });

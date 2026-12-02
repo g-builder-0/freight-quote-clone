@@ -6,6 +6,7 @@ export const confirmationMessages = {
   cancelBody: "This can't be undone. To ship again, you'll need new quotes.",
   reasonMissing: "Enter a reason for cancelling.",
   cancelFailed: "We could not cancel this booking. Please try again.",
+  notYet: "Not yet",
   noLabels: "No labels for a cancelled booking.",
   cancelledBanner: "Cancelled. Do not ship on this document.",
   billOfLadingLoading: "Loading the bill of lading…",

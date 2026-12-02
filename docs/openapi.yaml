@@ -7,7 +7,7 @@ paths:
     get:
       operationId: bookings_retrieve
       description: |-
-        One booking, its bill of lading, its pallet labels, and cancellation.
+        One booking, its bill of lading, pallet labels, tracking events, and cancellation.
 
         Bookings cannot be updated or deleted except by cancelling (405). Errors: 400 for a bad body
         (reported first), 404 for an unknown booking, 409 when the booking's state blocks the request.
@@ -120,6 +120,36 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorDetail'
           description: The record's state does not allow this.
+  /api/bookings/{id}/events/:
+    get:
+      operationId: bookings_events_retrieve
+      description: |-
+        The booking's tracking events, oldest first. Read-only: events are recorded by staff
+        (admin screen or the advance_booking command), never through the API.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this booking.
+        required: true
+      tags:
+      - bookings
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackingEventsResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: No such record.
   /api/bookings/{id}/labels/:
     get:
       operationId: bookings_labels_retrieve
@@ -655,7 +685,7 @@ components:
           readOnly: true
         status:
           allOf:
-          - $ref: '#/components/schemas/StatusEnum'
+          - $ref: '#/components/schemas/BookingStatusEnum'
           readOnly: true
         quote:
           type: integer
@@ -692,6 +722,11 @@ components:
         cancel_reason:
           type: string
           readOnly: true
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrackingEvent'
+          readOnly: true
       required:
       - booked_at
       - booking_number
@@ -699,6 +734,7 @@ components:
       - cancelled_at
       - carrier
       - confirmation_total
+      - events
       - id
       - quote
       - receiver_contact
@@ -719,6 +755,20 @@ components:
       required:
       - receiver_contact
       - shipper_contact
+    BookingStatusEnum:
+      enum:
+      - booked
+      - picked_up
+      - in_transit
+      - delivered
+      - cancelled
+      type: string
+      description: |-
+        * `booked` - Booked
+        * `picked_up` - Picked up
+        * `in_transit` - In transit
+        * `delivered` - Delivered
+        * `cancelled` - Cancelled
     CancelBody:
       type: object
       description: The body of `POST /api/bookings/{id}/cancel/`.
@@ -1323,14 +1373,6 @@ components:
       required:
       - max
       - min
-    StatusEnum:
-      enum:
-      - booked
-      - cancelled
-      type: string
-      description: |-
-        * `booked` - Booked
-        * `cancelled` - Cancelled
     TextLimits:
       type: object
       properties:
@@ -1341,6 +1383,51 @@ components:
       required:
       - cancel_reason_max
       - special_instructions_max
+    TrackingEvent:
+      type: object
+      description: |-
+        One tracking event as the API shows it. How it was recorded (source, who, when) stays
+        internal, because it identifies staff.
+      properties:
+        status:
+          allOf:
+          - $ref: '#/components/schemas/TrackingEventStatusEnum'
+          readOnly: true
+        occurred_at:
+          type: string
+          format: date-time
+          readOnly: true
+        location:
+          type: string
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+      required:
+      - location
+      - note
+      - occurred_at
+      - status
+    TrackingEventStatusEnum:
+      enum:
+      - picked_up
+      - in_transit
+      - delivered
+      type: string
+      description: |-
+        * `picked_up` - Picked up
+        * `in_transit` - In transit
+        * `delivered` - Delivered
+    TrackingEventsResponse:
+      type: object
+      description: The tracking events of a booking, oldest first.
+      properties:
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrackingEvent'
+      required:
+      - events
     UnitLimits:
       type: object
       properties:

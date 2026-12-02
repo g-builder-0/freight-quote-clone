@@ -6,7 +6,15 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from . import pickup
-from .models import Booking, HandlingUnit, Quote, QuotedUnit, QuoteLineItem, QuoteRequest
+from .models import (
+    Booking,
+    HandlingUnit,
+    Quote,
+    QuotedUnit,
+    QuoteLineItem,
+    QuoteRequest,
+    TrackingEvent,
+)
 
 
 def get_today() -> date:
@@ -234,6 +242,16 @@ class QuoteSerializer(serializers.ModelSerializer):
         return self._check(quote).reason
 
 
+class TrackingEventSerializer(serializers.ModelSerializer):
+    """One tracking event as the API shows it. How it was recorded (source, who, when) stays
+    internal, because it identifies staff."""
+
+    class Meta:
+        model = TrackingEvent
+        fields = ["status", "occurred_at", "location", "note"]
+        read_only_fields = fields
+
+
 class BookingSerializer(serializers.ModelSerializer):
     """A stored booking, read-only. `confirmation_total` is the quote's price, read from the quote;
     the bill of lading itself is served by its own endpoint and never shows a price."""
@@ -246,6 +264,7 @@ class BookingSerializer(serializers.ModelSerializer):
     )
     shipper_contact = serializers.SerializerMethodField()
     receiver_contact = serializers.SerializerMethodField()
+    events = TrackingEventSerializer(many=True, read_only=True)
 
     class Meta:
         model = Booking
@@ -262,6 +281,7 @@ class BookingSerializer(serializers.ModelSerializer):
             "special_instructions",
             "cancelled_at",
             "cancel_reason",
+            "events",
         ]
         read_only_fields = fields
 

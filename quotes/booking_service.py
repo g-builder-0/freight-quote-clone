@@ -12,7 +12,15 @@ from django.utils import timezone
 from . import booking_status
 from .bill_of_lading import Party, UnitLine, booking_number_for, build_bill_of_lading
 from .contacts import Contact
-from .models import ALREADY_BOOKED, Booking, BookingStatus, Quote, QuoteRequest
+from .models import (
+    ALREADY_BOOKED,
+    TRACKING_STATUSES,
+    Booking,
+    BookingStatus,
+    Quote,
+    QuoteRequest,
+    TrackingEvent,
+)
 
 ALREADY_CANCELLED = "This booking is already cancelled."
 
@@ -106,11 +114,67 @@ def book_quote(
 
 
 @transaction.atomic
+def _label(status: str) -> str:
+    """A status in the words of a message: "picked_up" becomes "picked up"."""
+    return status.replace("_", " ")
+
+
+def check_change(current: str, new: str) -> None:
+    """Raise `BookingConflict` with the reason unless a booking may go from `current` to `new`."""
+    if not booking_status.can_transition(current, new):
+        raise BookingConflict(
+            f"A booking that is {_label(current)} cannot change to {_label(new)}."
+        )
+
+
 def cancel_booking(booking: Booking, reason: str, now) -> Booking:
     """Cancel `booking` if its status allows it; raise `BookingConflict` if not."""
     # Re-read under a lock so a concurrent cancel is seen.
     current = Booking.objects.select_for_update().get(pk=booking.pk)
     if not booking_status.can_transition(current.status, BookingStatus.CANCELLED):
-        raise BookingConflict(ALREADY_CANCELLED)
+        if current.status == BookingStatus.CANCELLED:
+            raise BookingConflict(ALREADY_CANCELLED)
+        raise BookingConflict(f"A booking that is {_label(current.status)} cannot be cancelled.")
     current.mark_cancelled(reason, now)
     return current
+
+
+def record_event(
+    booking: Booking,
+    new_status: str,
+    now,
+    *,
+    source: str,
+    occurred_at=None,
+    location: str = "",
+    note: str = "",
+    recorded_by=None,
+) -> TrackingEvent:
+    """Record that `booking` reached `new_status` and change its status, in one transaction.
+
+    Every way of recording an event (the admin screen, the advance_booking command, and any
+    future endpoint) calls this one function, so the rules live in one place. Raises ValueError
+    for a status that is not a tracking status or text that is too long (a caller mistake), and
+    `BookingConflict` when the booking's current status does not allow the change.
+    """
+    if new_status not in dict(TRACKING_STATUSES):
+        raise ValueError(f"{new_status!r} is not a tracking status.")
+    for name, text, limit in (("location", location, 100), ("note", note, 200)):
+        if len(text) > limit:
+            raise ValueError(f"The {name} can be at most {limit} characters.")
+    with transaction.atomic():
+        current = Booking.objects.select_for_update().get(pk=booking.pk)
+        check_change(current.status, new_status)
+        event = TrackingEvent.objects.create(
+            booking=current,
+            status=new_status,
+            occurred_at=occurred_at or now,
+            location=location,
+            note=note,
+            recorded_at=now,
+            source=source,
+            recorded_by=recorded_by,
+        )
+        current.mark_status(new_status)
+    booking.status = new_status
+    return event

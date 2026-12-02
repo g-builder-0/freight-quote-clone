@@ -1,6 +1,6 @@
 # Slice 4 Notes: Tracking Events
 
-Status: NOTES ONLY and SHELVED (2026-11-24). Graham decided to build the Slice 5 front end first and add Slice 4 afterwards. Nothing here is a spec. Items under "Decided" are Graham's decisions from earlier in the project; everything under "Proposed" is the agent's suggestion and needs Graham's word. Budget when built: about 1 working day (webhooks are a stretch item on top of that).
+Status: SUPERSEDED by `slice_04_tracking_events.md` and its plan (2026-12-01). These notes are kept as history.
 
 ## Decided
 - Scope is tracking events only. The lifecycle is `booked`, `picked up`, `in transit`, `delivered`, with `cancelled` allowed; invalid transitions are rejected (CLAUDE.md domain rules).

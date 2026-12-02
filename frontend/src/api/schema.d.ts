@@ -12,7 +12,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description One booking, its bill of lading, its pallet labels, and cancellation.
+         * @description One booking, its bill of lading, pallet labels, tracking events, and cancellation.
          *
          *     Bookings cannot be updated or deleted except by cancelling (405). Errors: 400 for a bad body
          *     (reported first), 404 for an unknown booking, 409 when the booking's state blocks the request.
@@ -54,6 +54,26 @@ export interface paths {
         put?: never;
         /** @description Cancel a booked booking. Body: {"reason": "..."} (required, at most 200 characters). */
         post: operations["bookings_cancel_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bookings/{id}/events/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The booking's tracking events, oldest first. Read-only: events are recorded by staff
+         *     (admin screen or the advance_booking command), never through the API.
+         */
+        get: operations["bookings_events_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -313,7 +333,7 @@ export interface components {
         Booking: {
             readonly id: number;
             readonly booking_number: string;
-            readonly status: components["schemas"]["StatusEnum"];
+            readonly status: components["schemas"]["BookingStatusEnum"];
             readonly quote: number;
             readonly carrier: {
                 [key: string]: unknown;
@@ -332,6 +352,7 @@ export interface components {
             /** Format: date-time */
             readonly cancelled_at: string | null;
             readonly cancel_reason: string;
+            readonly events: components["schemas"]["TrackingEvent"][];
         };
         /** @description The body of `POST /api/quotes/{id}/bookings/`. */
         BookingBody: {
@@ -339,6 +360,15 @@ export interface components {
             receiver_contact: components["schemas"]["ContactBody"];
             special_instructions?: string;
         };
+        /**
+         * @description * `booked` - Booked
+         *     * `picked_up` - Picked up
+         *     * `in_transit` - In transit
+         *     * `delivered` - Delivered
+         *     * `cancelled` - Cancelled
+         * @enum {string}
+         */
+        BookingStatusEnum: "booked" | "picked_up" | "in_transit" | "delivered" | "cancelled";
         /** @description The body of `POST /api/bookings/{id}/cancel/`. */
         CancelBody: {
             reason: string;
@@ -581,15 +611,31 @@ export interface components {
             min: number;
             max: number;
         };
-        /**
-         * @description * `booked` - Booked
-         *     * `cancelled` - Cancelled
-         * @enum {string}
-         */
-        StatusEnum: "booked" | "cancelled";
         TextLimits: {
             special_instructions_max: number;
             cancel_reason_max: number;
+        };
+        /**
+         * @description One tracking event as the API shows it. How it was recorded (source, who, when) stays
+         *     internal, because it identifies staff.
+         */
+        TrackingEvent: {
+            readonly status: components["schemas"]["TrackingEventStatusEnum"];
+            /** Format: date-time */
+            readonly occurred_at: string;
+            readonly location: string;
+            readonly note: string;
+        };
+        /**
+         * @description * `picked_up` - Picked up
+         *     * `in_transit` - In transit
+         *     * `delivered` - Delivered
+         * @enum {string}
+         */
+        TrackingEventStatusEnum: "picked_up" | "in_transit" | "delivered";
+        /** @description The tracking events of a booking, oldest first. */
+        TrackingEventsResponse: {
+            events: components["schemas"]["TrackingEvent"][];
         };
         UnitLimits: {
             weight_lb: components["schemas"]["Range"];
@@ -724,6 +770,37 @@ export interface operations {
             };
             /** @description The record's state does not allow this. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+        };
+    };
+    bookings_events_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this booking. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackingEventsResponse"];
+                };
+            };
+            /** @description No such record. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

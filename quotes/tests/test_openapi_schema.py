@@ -37,6 +37,7 @@ BOOK = "/api/quotes/{id}/bookings/"
 CANCEL = "/api/bookings/{id}/cancel/"
 BOL = "/api/bookings/{id}/bill-of-lading/"
 LABELS = "/api/bookings/{id}/labels/"
+EVENTS = "/api/bookings/{id}/events/"
 QUOTES_OF_REQUEST = "/api/quote-requests/{id}/quotes/"
 PRICE_PREVIEW = "/api/price-preview/"
 
@@ -51,6 +52,7 @@ EXPECTED_OPERATIONS = {
     ("GET", "/api/bookings/{id}/"),
     ("GET", BOL),
     ("GET", LABELS),
+    ("GET", EVENTS),
     ("POST", CANCEL),
     ("POST", "/api/class-preview/"),
     ("GET", "/api/limits/"),
@@ -124,12 +126,34 @@ class Case1CleanSchemaTests(APITestCase):
             )
 
 
+class Slice4EventsSchemaTests(APITestCase):
+    def test_the_events_operation_and_the_booking_describe_tracking_events(self):
+        schema = get_schema(self)
+        operation = schema["paths"][EVENTS]["get"]
+        self.assertEqual(set(operation["responses"]), {"200", "404"})
+        components = schema["components"]["schemas"]
+        self.assertEqual(
+            set(components["TrackingEvent"]["properties"]),
+            {"status", "occurred_at", "location", "note"},
+        )
+        self.assertIn("events", components["Booking"]["properties"])
+        self.assertEqual(set(components["TrackingEventsResponse"]["required"]), {"events"})
+        self.assertEqual(
+            components["BookingStatusEnum"]["enum"],
+            ["booked", "picked_up", "in_transit", "delivered", "cancelled"],
+        )
+        self.assertEqual(
+            components["TrackingEventStatusEnum"]["enum"],
+            ["picked_up", "in_transit", "delivered"],
+        )
+
+
 class Case2OperationsTests(APITestCase):
-    def test_exactly_these_14_operations_and_not_the_schema_endpoint(self):
+    def test_exactly_these_15_operations_and_not_the_schema_endpoint(self):
         paths = get_schema(self)["paths"]
         found = {(m.upper(), p) for p, item in paths.items() for m in METHODS if m in item}
         self.assertEqual(found, EXPECTED_OPERATIONS)
-        self.assertEqual(len(found), 14)
+        self.assertEqual(len(found), 15)
         self.assertNotIn(SCHEMA_URL, paths)
 
 
@@ -375,6 +399,7 @@ class Case7SuccessCodesTests(BookingApiBase):
         record("GET", "/api/bookings/{id}/", self.client.get(base))
         record("GET", BOL, self.client.get(base + "bill-of-lading/"))
         record("GET", LABELS, self.client.get(base + "labels/"))
+        record("GET", EVENTS, self.client.get(base + "events/"))
         record("POST", CANCEL, self.cancel(booking_id))
         record(
             "POST",

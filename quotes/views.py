@@ -22,6 +22,7 @@ from .schema_serializers import (
     LimitsSerializer,
     PricePreviewResultSerializer,
     QuotesResponseSerializer,
+    TrackingEventsResponseSerializer,
 )
 from .serializers import (
     BookingSerializer,
@@ -31,6 +32,7 @@ from .serializers import (
     PricePreviewSerializer,
     QuoteRequestSerializer,
     QuoteSerializer,
+    TrackingEventSerializer,
 )
 from .services import (
     NoTariffError,
@@ -170,13 +172,13 @@ def _booking_input(data):
     retrieve=extend_schema(responses={200: BookingSerializer, 404: NOT_FOUND}),
 )
 class BookingViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
-    """One booking, its bill of lading, its pallet labels, and cancellation.
+    """One booking, its bill of lading, pallet labels, tracking events, and cancellation.
 
     Bookings cannot be updated or deleted except by cancelling (405). Errors: 400 for a bad body
     (reported first), 404 for an unknown booking, 409 when the booking's state blocks the request.
     """
 
-    queryset = Booking.objects.select_related("quote")
+    queryset = Booking.objects.select_related("quote").prefetch_related("events")
     serializer_class = BookingSerializer
 
     @extend_schema(responses={200: BillOfLadingSerializer, 404: NOT_FOUND})
@@ -196,6 +198,14 @@ class BookingViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
                 status=status.HTTP_409_CONFLICT,
             )
         return Response({"labels": build_labels(booking.bill_of_lading)})
+
+    @extend_schema(responses={200: TrackingEventsResponseSerializer, 404: NOT_FOUND})
+    @action(detail=True, methods=["get"], url_path="events")
+    def events(self, request, pk=None):
+        """The booking's tracking events, oldest first. Read-only: events are recorded by staff
+        (admin screen or the advance_booking command), never through the API."""
+        events = self.get_object().events.all()
+        return Response({"events": TrackingEventSerializer(events, many=True).data})
 
     @extend_schema(
         request=CancelBodySerializer,
