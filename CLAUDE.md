@@ -25,6 +25,7 @@ Human runs these in the PyCharm venv on Windows. The agent's Linux workspace use
 - Each slice has a spec in docs/slices/ and a definition of done (runnable tests).
 - Never invent expected values. Worked examples in the spec are written by the human; tests must use them.
 - Log decisions in docs/decisions.md. Do not edit docs/intervention_log.md (the human owns it).
+- Commit and push in a single chained command, with the commit message shown and the names of the files being committed listed. The human confirms before it runs.
 
 ## Domain rules (human to confirm/extend after writing the primer)
 - Quotes are immutable once created.
