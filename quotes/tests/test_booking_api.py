@@ -3,11 +3,10 @@
 from datetime import UTC, date, datetime
 from unittest import mock
 
-from rest_framework.test import APITestCase
-
 from quotes.models import Booking, Quote
 from quotes.services import create_quotes
 from quotes.tariff_versions import create_tariff_version
+from quotes.tests.accounts_helpers import SignedInAPITestCase
 from quotes.tests.quote_helpers import NOW, make_request, unit_fields
 from quotes.tests.test_booking_service import (
     INSTRUCTIONS,
@@ -29,7 +28,7 @@ NEED_PHONE = "Enter a phone number."
 NEED_EMAIL = "Enter an email address."
 
 
-class BookingApiBase(APITestCase):
+class BookingApiBase(SignedInAPITestCase):
     """Fixes "now" (the time the API sees); the real clock is never read."""
 
     def setUp(self):

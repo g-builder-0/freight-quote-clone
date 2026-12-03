@@ -15,6 +15,7 @@ import {
 
 process.env.TZ = "America/Chicago";
 
+const ME = "GET /api/auth/me/";
 const QUOTE = "GET /api/quotes/32/";
 const REQUEST = "GET /api/quote-requests/7/";
 const BOOK = "POST /api/quotes/32/bookings/";
@@ -77,7 +78,7 @@ test("opening the screen reads the quote, then its request, and creates nothing"
   const { api } = open();
   await screen.findByText("Loading your quote…");
   await bookButton();
-  expect(api.calls.map((c) => `${c.method} ${c.path}`).filter((c) => c !== LIMITS)).toEqual([
+  expect(api.calls.map((c) => `${c.method} ${c.path}`).filter((c) => c !== LIMITS && c !== ME)).toEqual([
     QUOTE,
     REQUEST,
   ]);

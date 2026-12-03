@@ -21,6 +21,7 @@ from quotes.models import (
     WeightBreakRate,
 )
 from quotes.tariff_versions import TariffChangeError, count_rows, create_tariff_version
+from quotes.tests.accounts_helpers import make_user
 from quotes.tests.tariff_fixture import TARIFFS
 
 # Later than the seeded version, which is created when the test database is built.
@@ -170,7 +171,7 @@ class RejectedChangeTests(TestCase):
 
 class QuoteAfterANewVersionTests(TestCase):
     def test_a_quote_made_under_the_old_version_fails_the_booking_check(self):
-        request = QuoteRequest.objects.create(
+        request = QuoteRequest.objects.create(owner=make_user(), 
             origin_street="1 A St", origin_city="Allen", origin_state="TX",
             origin_postal_code="75002", origin_location_type="business_dock",
             destination_street="2 B St", destination_city="Dallas", destination_state="TX",

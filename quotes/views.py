@@ -2,6 +2,7 @@ from django.db.models import Exists, OuterRef
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -79,6 +80,13 @@ class QuoteRequestViewSet(
     queryset = QuoteRequest.objects.prefetch_related("handling_units")
     serializer_class = QuoteRequestSerializer
 
+    def get_queryset(self):
+        # Only the signed-in shipper's own requests; anyone else's is a 404 (Slice 8).
+        return super().get_queryset().filter(owner=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(owner=self.request.user)
+
     @extend_schema(methods=["GET"], responses={200: QuotesResponseSerializer, 404: NOT_FOUND})
     @extend_schema(
         methods=["POST"],
@@ -118,6 +126,9 @@ class QuoteViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
 
     queryset = quote_queryset()
     serializer_class = QuoteSerializer
+
+    def get_queryset(self):
+        return super().get_queryset().filter(quote_request__owner=self.request.user)
 
     @extend_schema(
         request=BookingBodySerializer,
@@ -181,6 +192,9 @@ class BookingViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     queryset = Booking.objects.select_related("quote").prefetch_related("events")
     serializer_class = BookingSerializer
 
+    def get_queryset(self):
+        return super().get_queryset().filter(quote__quote_request__owner=self.request.user)
+
     @extend_schema(responses={200: BillOfLadingSerializer, 404: NOT_FOUND})
     @action(detail=True, methods=["get"], url_path="bill-of-lading")
     def bill_of_lading(self, request, pk=None):
@@ -233,6 +247,8 @@ class ClassPreviewView(APIView):
     `suggested_class` do the work; it is never saved and no quote request is touched.
     """
 
+    permission_classes = [AllowAny]  # reads constants or calculates; touches no record
+
     @extend_schema(
         request=ClassPreviewSerializer,
         responses={200: ClassPreviewResultSerializer, 400: BAD_REQUEST},
@@ -250,6 +266,8 @@ class LimitsView(APIView):
     Holds no numbers of its own: each value is read from the constant the validation uses, at
     the moment of the request, so the answer cannot disagree with the rules.
     """
+
+    permission_classes = [AllowAny]  # reads constants or calculates; touches no record
 
     @extend_schema(responses={200: LimitsSerializer})
     def get(self, request):
@@ -277,6 +295,8 @@ class PricePreviewView(APIView):
     built in memory (like the class preview) so the model's own suggested class prices a unit
     whose class is blank. No quote request, quote or booking is created.
     """
+
+    permission_classes = [AllowAny]  # reads constants or calculates; touches no record
 
     @extend_schema(
         request=PricePreviewSerializer,

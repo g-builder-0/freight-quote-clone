@@ -17,7 +17,7 @@ test("the header shows the logo mark, hidden from screen readers, beside the sit
   const { container } = render(<RouterProvider router={router} />);
   await screen.findByRole("group", { name: "Pickup location" });
   const header = container.querySelector("header.site-header");
-  expect(header?.textContent?.trim()).toBe("Freight Quote Clone");
+  expect(header?.textContent).toContain("Freight Quote Clone");
   const logo = header?.querySelector("svg.logo");
   expect(logo?.getAttribute("aria-hidden")).toBe("true");
   expect(logo?.getAttribute("focusable")).toBe("false");

@@ -5,15 +5,15 @@ from unittest import mock
 
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
-from rest_framework.test import APITestCase
 
 from quotes.models import Quote
 from quotes.tariff_versions import create_tariff_version
+from quotes.tests.accounts_helpers import SignedInAPITestCase
 from quotes.tests.quote_helpers import NOW, example_1_request, make_request
 from quotes.tests.test_api import request_payload, unit_payload
 
 
-class QuoteApiBase(APITestCase):
+class QuoteApiBase(SignedInAPITestCase):
     """Fixes "now" at NOW (Wednesday 2026-11-25, 08:10 in Chicago); the real clock is never read."""
 
     def setUp(self):

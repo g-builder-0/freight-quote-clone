@@ -60,7 +60,7 @@ test("the bill of lading reads the booking and the document and shows no site he
   const { api } = openBol();
   await screen.findByText("Loading the bill of lading…");
   await screen.findByRole("heading", { name: "Bill of lading" });
-  expect(api.calls.map((c) => `${c.method} ${c.path}`).filter((c) => c !== "GET /api/limits/").sort()).toEqual(
+  expect(api.calls.map((c) => `${c.method} ${c.path}`).filter((c) => c !== "GET /api/limits/" && c !== "GET /api/auth/me/").sort()).toEqual(
     [BOOKING_GET, BOL].sort(),
   );
   expect(screen.queryByText("Freight Quote Clone")).toBeNull();
@@ -156,7 +156,7 @@ test("the labels page reads the booking, then the labels, and shows no site head
   const { api } = openLabels();
   await screen.findByText("Loading the labels…");
   await screen.findAllByRole("article");
-  expect(api.calls.map((c) => `${c.method} ${c.path}`).filter((c) => c !== "GET /api/limits/")).toEqual([
+  expect(api.calls.map((c) => `${c.method} ${c.path}`).filter((c) => c !== "GET /api/limits/" && c !== "GET /api/auth/me/")).toEqual([
     BOOKING_GET,
     LABELS_GET,
   ]);

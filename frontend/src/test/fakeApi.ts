@@ -1,9 +1,14 @@
 // A fake `fetch` for screen tests. Routes are written "METHOD /path/"; every call is recorded
 // so a test can count calls and read the body that was sent.
-export type Call = { method: string; path: string; body: unknown };
+export type Call = { method: string; path: string; body: unknown; headers: Headers };
 export type Handler = (call: Call) => Response | Promise<Response>;
 
+// Unless a test says otherwise, the shipper is signed in (Slice 8): the app asks who is signed in
+// before it shows any page.
+export const SHIPPER = "shipper@example.com";
+
 export function fakeApi(routes: Record<string, Handler>) {
+  routes = { "GET /api/auth/me/": () => json({ email: SHIPPER }), ...routes };
   const calls: Call[] = [];
   const fetchFake = async (input: Request): Promise<Response> => {
     const url = new URL(input.url);
@@ -12,6 +17,7 @@ export function fakeApi(routes: Record<string, Handler>) {
       method: input.method,
       path: url.pathname,
       body: text ? JSON.parse(text) : undefined,
+      headers: input.headers,
     };
     calls.push(call);
     const handler = routes[`${call.method} ${call.path}`];

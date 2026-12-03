@@ -3,13 +3,15 @@
 from datetime import UTC, date, datetime
 
 from quotes.models import HandlingUnit, QuoteRequest
+from quotes.tests.accounts_helpers import make_user
 
 # Wednesday 2026-11-25 at 14:10 UTC (08:10 in Chicago) is "now" in these tests.
 NOW = datetime(2026, 11, 25, 14, 10, tzinfo=UTC)
 
 
 def make_request(units=None, **overrides) -> QuoteRequest:
-    """A saved request. Default: Allen dock to Dallas dock, pickup Monday 30 Nov 2026."""
+    """A saved request. Default: Allen dock to Dallas dock, pickup Monday 30 Nov 2026, owned by
+    the default shipper unless `owner=` is given."""
     fields = dict(
         origin_street="1 A St", origin_city="Allen", origin_state="TX",
         origin_postal_code="75002", origin_location_type="business_dock",
@@ -18,6 +20,7 @@ def make_request(units=None, **overrides) -> QuoteRequest:
         pickup_date=date(2026, 11, 30),
     )  # fmt: skip
     fields.update(overrides)
+    fields.setdefault("owner", make_user())
     request = QuoteRequest.objects.create(**fields)
     for unit in units if units is not None else [unit_fields()]:
         HandlingUnit.objects.create(quote_request=request, **unit)

@@ -18,6 +18,15 @@ DEBUG = config("DEBUG", default=False, cast=bool)
 
 ALLOWED_HOSTS = config("ALLOWED_HOSTS", default="localhost,127.0.0.1", cast=Csv())
 
+# Sign-in is a session cookie and every change from a signed-in session needs the CSRF token.
+# In development the page comes from Vite (port 5173), which forwards /api to Django; the browser
+# names that address as the origin of each request, so Django must trust it.
+CSRF_TRUSTED_ORIGINS = config(
+    "CSRF_TRUSTED_ORIGINS",
+    default="http://localhost:5173,http://127.0.0.1:5173" if DEBUG else "",
+    cast=Csv(),
+)
+
 
 # Application definition
 
@@ -108,9 +117,9 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # Django REST Framework
 
 REST_FRAMEWORK = {
-    # Slice 1 has no authentication or per-account isolation (those arrive in Slice 5).
-    "DEFAULT_AUTHENTICATION_CLASSES": [],
-    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
+    # Slice 8: a signed-in session is required unless a view says otherwise (401 when not).
+    "DEFAULT_AUTHENTICATION_CLASSES": ["quotes.signin.SessionAuthentication401"],
+    "DEFAULT_PERMISSION_CLASSES": ["quotes.signin.SignInRequired"],
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
@@ -127,4 +136,9 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "LocationTypeEnum": "quotes.models.LocationType",
     },
+    # Slice 8: list the 401 answer on every operation that needs a sign-in.
+    "POSTPROCESSING_HOOKS": [
+        "drf_spectacular.hooks.postprocess_schema_enums",
+        "quotes.schema_extensions.add_not_signed_in_response",
+    ],
 }

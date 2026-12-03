@@ -7,8 +7,6 @@ G there are Graham's hand-calculated values; the others were worked out from the
 from decimal import Decimal
 from unittest import mock
 
-from rest_framework.test import APITestCase
-
 from quotes.models import (
     Booking,
     HandlingUnit,
@@ -19,6 +17,7 @@ from quotes.models import (
     TariffVersion,
 )
 from quotes.services import create_quotes
+from quotes.tests.accounts_helpers import SignedInAPITestCase
 from quotes.tests.quote_helpers import NOW, example_1_request, make_request, unit_fields
 from quotes.tests.test_booking_api import example_3_request, example_5_request
 
@@ -97,7 +96,7 @@ def line(kind, description, amount, source="", reason=""):
     }
 
 
-class PreviewBase(APITestCase):
+class PreviewBase(SignedInAPITestCase):
     def post(self, body):
         return self.client.post(URL, body, format="json")
 

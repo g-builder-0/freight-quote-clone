@@ -2,10 +2,10 @@ from datetime import UTC, date, datetime
 from unittest import mock
 
 from django.test import SimpleTestCase
-from rest_framework.test import APITestCase
 
 from quotes.models import HandlingUnit, LocationType, QuoteRequest, UnitType
 from quotes.serializers import get_today
+from quotes.tests.accounts_helpers import SignedInAPITestCase, make_user
 
 LIST_URL = "/api/quote-requests/"
 
@@ -49,7 +49,7 @@ def request_payload(units=None, **overrides):
     return payload
 
 
-class QuoteApiTestCase(APITestCase):
+class QuoteApiTestCase(SignedInAPITestCase):
     """Base class: fixes "today" at TODAY and offers small helpers."""
 
     def setUp(self):
@@ -351,7 +351,7 @@ class PickupDateTests(QuoteApiTestCase):
         self.assert_rejected(request_payload(pickup_date="11/16/2026"), field="pickup_date")
 
 
-class PickupTimeZoneTests(APITestCase):
+class PickupTimeZoneTests(SignedInAPITestCase):
     """ "Today" is the date in America/Chicago, even when it is already tomorrow in UTC."""
 
     def post_pickup(self, pickup_date):
@@ -411,11 +411,12 @@ class CreateAndRetrieveTests(QuoteApiTestCase):
         self.assert_rejected(request_payload(units=units), field="handling_units")
 
 
-class ListTests(APITestCase):
+class ListTests(SignedInAPITestCase):
     def make_requests(self, count):
         created = []
         for number in range(count):
             quote_request = QuoteRequest.objects.create(
+                owner=make_user(),
                 origin_street=f"{number} Main St",
                 origin_city="Allen",
                 origin_state="TX",

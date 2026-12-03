@@ -60,6 +60,12 @@ class QuoteRequest(models.Model):
     destination_postal_code = models.CharField(max_length=10, validators=[validate_postal_code])
     destination_location_type = models.CharField(max_length=20, choices=LocationType.choices)
 
+    # The shipper account that made the request (Slice 8). Quotes, bookings, the bill of lading,
+    # labels and events are reached through it, so they belong to the same account.
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="quote_requests"
+    )
+
     pickup_date = models.DateField()
     # Requested accessorials (Slice 2). Yes/no flags; existing requests default to no.
     liftgate_requested = models.BooleanField(default=False)

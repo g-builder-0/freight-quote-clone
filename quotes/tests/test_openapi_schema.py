@@ -14,12 +14,13 @@ import yaml
 from django.conf import settings
 from django.core.management import call_command
 from drf_spectacular.drainage import reset_generator_stats
-from rest_framework.test import APITestCase
+from rest_framework.test import APIClient
 
 from quotes import contacts
 from quotes.bill_of_lading import build_labels
 from quotes.models import Booking, TariffVersion
 from quotes.services import create_quotes
+from quotes.tests.accounts_helpers import GOOD_PASSWORD, SignedInAPITestCase
 from quotes.tests.quote_helpers import NOW, make_request
 from quotes.tests.test_api import TODAY, request_payload
 from quotes.tests.test_booking_api import DANA, MARCUS, BookingApiBase
@@ -40,6 +41,10 @@ LABELS = "/api/bookings/{id}/labels/"
 EVENTS = "/api/bookings/{id}/events/"
 QUOTES_OF_REQUEST = "/api/quote-requests/{id}/quotes/"
 PRICE_PREVIEW = "/api/price-preview/"
+REGISTER = "/api/auth/register/"
+LOGIN = "/api/auth/login/"
+LOGOUT = "/api/auth/logout/"
+ME = "/api/auth/me/"
 
 EXPECTED_OPERATIONS = {
     ("GET", "/api/quote-requests/"),
@@ -57,6 +62,19 @@ EXPECTED_OPERATIONS = {
     ("POST", "/api/class-preview/"),
     ("GET", "/api/limits/"),
     ("POST", PRICE_PREVIEW),
+    ("POST", REGISTER),
+    ("POST", LOGIN),
+    ("POST", LOGOUT),
+    ("GET", ME),
+}
+# The operations anyone can call without signing in; every other operation lists a 401.
+OPEN_OPERATIONS = {
+    ("POST", "/api/class-preview/"),
+    ("GET", "/api/limits/"),
+    ("POST", PRICE_PREVIEW),
+    ("POST", REGISTER),
+    ("POST", LOGIN),
+    ("POST", LOGOUT),
 }
 
 _CACHE = {}
@@ -111,7 +129,7 @@ def success_codes(schema, method, path):
     return sorted(code for code in operation(schema, method, path)["responses"] if code[0] == "2")
 
 
-class Case1CleanSchemaTests(APITestCase):
+class Case1CleanSchemaTests(SignedInAPITestCase):
     def test_generation_has_no_errors_or_warnings(self):
         reset_generator_stats()
         with tempfile.TemporaryDirectory() as folder:
@@ -126,11 +144,11 @@ class Case1CleanSchemaTests(APITestCase):
             )
 
 
-class Slice4EventsSchemaTests(APITestCase):
+class Slice4EventsSchemaTests(SignedInAPITestCase):
     def test_the_events_operation_and_the_booking_describe_tracking_events(self):
         schema = get_schema(self)
         operation = schema["paths"][EVENTS]["get"]
-        self.assertEqual(set(operation["responses"]), {"200", "404"})
+        self.assertEqual(set(operation["responses"]), {"200", "401", "404"})
         components = schema["components"]["schemas"]
         self.assertEqual(
             set(components["TrackingEvent"]["properties"]),
@@ -148,12 +166,12 @@ class Slice4EventsSchemaTests(APITestCase):
         )
 
 
-class Case2OperationsTests(APITestCase):
-    def test_exactly_these_15_operations_and_not_the_schema_endpoint(self):
+class Case2OperationsTests(SignedInAPITestCase):
+    def test_exactly_these_19_operations_and_not_the_schema_endpoint(self):
         paths = get_schema(self)["paths"]
         found = {(m.upper(), p) for p, item in paths.items() for m in METHODS if m in item}
         self.assertEqual(found, EXPECTED_OPERATIONS)
-        self.assertEqual(len(found), 15)
+        self.assertEqual(len(found), 19)
         self.assertNotIn(SCHEMA_URL, paths)
 
 
@@ -330,7 +348,7 @@ class Case4DescriptionMatchesCheckingTests(BookingApiBase):
         self.assertEqual(self.cancel(booking_id, reason).status_code, 200)
 
 
-class Case5CommittedFileTests(APITestCase):
+class Case5CommittedFileTests(SignedInAPITestCase):
     def test_the_committed_file_equals_a_fresh_schema(self):
         self.assertTrue(
             COMMITTED.exists(),
@@ -346,7 +364,7 @@ class Case5CommittedFileTests(APITestCase):
         )
 
 
-class Case6EndpointTests(APITestCase):
+class Case6EndpointTests(SignedInAPITestCase):
     def test_get_serves_an_openapi_3_document(self):
         response = self.client.get(SCHEMA_URL)
         self.assertEqual(response.status_code, 200)
@@ -412,6 +430,14 @@ class Case7SuccessCodesTests(BookingApiBase):
             PRICE_PREVIEW,
             self.client.post(PRICE_PREVIEW, body_example_1(), format="json"),
         )
+
+        # The four account operations, on a client of their own (not the signed-in one above).
+        visitor = APIClient()
+        sign_up = {"email": "new@example.com", "password": GOOD_PASSWORD}
+        record("POST", REGISTER, visitor.post(REGISTER, sign_up, format="json"))
+        record("GET", ME, visitor.get(ME))
+        record("POST", LOGOUT, visitor.post(LOGOUT))
+        record("POST", LOGIN, visitor.post(LOGIN, sign_up, format="json"))
 
         self.assertEqual(set(statuses), EXPECTED_OPERATIONS)
         for (method, path), status in statuses.items():
@@ -481,3 +507,36 @@ class Case8ErrorsTests(BookingApiBase):
                 post(f"/api/quote-requests/{fresh.pk}/quotes/"),
             )
             self.check(schema, "POST", PRICE_PREVIEW, 503, post(PRICE_PREVIEW, body_example_1()))
+
+
+class Slice8SignInSchemaTests(SignedInAPITestCase):
+    """Case 14: the schema describes sign-in, and what it says about 401 is what the API does."""
+
+    def test_the_cookie_sign_in_is_described_as_a_security_scheme(self):
+        schemes = get_schema(self)["components"]["securitySchemes"]
+        self.assertEqual(schemes["cookieAuth"]["in"], "cookie")
+
+    def test_a_401_is_listed_exactly_where_a_sign_in_is_needed(self):
+        paths = get_schema(self)["paths"]
+        for method, path in EXPECTED_OPERATIONS:
+            listed = "401" in paths[path][method.lower()]["responses"]
+            with self.subTest(operation=f"{method} {path}"):
+                self.assertEqual(listed, (method, path) not in OPEN_OPERATIONS)
+
+    def test_signed_out_each_listed_401_really_happens_and_the_open_ones_do_not_give_it(self):
+        paths = get_schema(self)["paths"]
+        visitor = APIClient()
+        for method, path in EXPECTED_OPERATIONS:
+            url = path.replace("{id}", "1")
+            response = getattr(visitor, method.lower())(url, {}, format="json")
+            listed = "401" in paths[path][method.lower()]["responses"]
+            with self.subTest(operation=f"{method} {path}"):
+                self.assertEqual(response.status_code == 401, listed, response.content)
+
+    def test_the_account_request_bodies(self):
+        schema = get_schema(self)
+        for path in (REGISTER, LOGIN):
+            body = request_body(schema, "POST", path)
+            self.assertEqual(set(body["required"]), {"email", "password"}, path)
+        reply = response_body(schema, "GET", ME, "200")
+        self.assertEqual(set(reply["required"]), {"email"})

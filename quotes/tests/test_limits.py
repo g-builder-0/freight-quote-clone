@@ -6,11 +6,10 @@ checks that the numbers in the body are the numbers the validation really enforc
 
 from unittest import mock
 
-from rest_framework.test import APITestCase
-
 from quotes import contacts, models
 from quotes.models import Booking, HandlingUnit, QuoteRequest
 from quotes.services import create_quotes
+from quotes.tests.accounts_helpers import SignedInAPITestCase
 from quotes.tests.quote_helpers import NOW
 from quotes.tests.test_booking_api import DANA, MARCUS, BookingApiBase
 from quotes.tests.test_booking_service import case_1_request
@@ -34,7 +33,7 @@ CASE_1_BODY = {
 UNIT_FIELDS = ("weight_lb", "length_in", "width_in", "height_in")
 
 
-class LimitsCase1And2Tests(APITestCase):
+class LimitsCase1And2Tests(SignedInAPITestCase):
     def test_case_1_the_exact_body(self):
         response = self.client.get(LIMITS_URL)
         self.assertEqual(response.status_code, 200)
@@ -63,7 +62,7 @@ class LimitsCase1And2Tests(APITestCase):
         self.assertEqual(before, after)
 
 
-class LimitsMatchTheUnitRulesTests(APITestCase):
+class LimitsMatchTheUnitRulesTests(SignedInAPITestCase):
     """Case 3: each unit limit in the body is accepted, and one past it is rejected."""
 
     def preview(self, **overrides):
@@ -117,7 +116,7 @@ class LimitsMatchTheTextRulesTests(BookingApiBase):
         self.assertEqual(exact.status_code, 200, exact.data)
 
 
-class LimitsReadTheConstantsTests(APITestCase):
+class LimitsReadTheConstantsTests(SignedInAPITestCase):
     """Case 3: the endpoint holds no numbers of its own. Patching a constant changes the answer."""
 
     def test_each_value_follows_its_constant(self):

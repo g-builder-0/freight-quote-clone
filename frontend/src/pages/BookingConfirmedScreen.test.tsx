@@ -16,6 +16,7 @@ import { DISPLAY_REQUEST, NOW } from "../test/quoteData";
 
 process.env.TZ = "America/Chicago";
 
+const ME = "GET /api/auth/me/";
 const BOOKING_GET = "GET /api/bookings/1/";
 const BOL = "GET /api/bookings/1/bill-of-lading/";
 const LABELS = "GET /api/bookings/1/labels/";
@@ -87,7 +88,7 @@ test("opening reads the booking, then the bill of lading and the quote, then the
   const { api } = open();
   await screen.findByText("Loading your booking…");
   await screen.findByRole("heading", { name: "Booked" });
-  const calls = api.calls.map((c) => `${c.method} ${c.path}`).filter((c) => c !== LIMITS);
+  const calls = api.calls.map((c) => `${c.method} ${c.path}`).filter((c) => c !== LIMITS && c !== ME);
   expect(calls).toHaveLength(4);
   expect(calls[0]).toBe(BOOKING_GET);
   expect(calls.slice(1, 3).sort()).toEqual([BOL, QUOTE].sort());

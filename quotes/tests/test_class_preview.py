@@ -4,9 +4,8 @@ The cases are Graham's approved worked examples (docs/slices/slice_05_class_prev
 inputs and expected results below are copied from it, not worked out here.
 """
 
-from rest_framework.test import APITestCase
-
 from quotes.models import HandlingUnit, QuoteRequest
+from quotes.tests.accounts_helpers import SignedInAPITestCase, make_user
 from quotes.tests.test_api import LIST_URL, TODAY, request_payload, unit_payload
 
 PREVIEW_URL = "/api/class-preview/"
@@ -21,7 +20,7 @@ def preview_input(weight_lb, length_in, width_in, height_in):
     }
 
 
-class ClassPreviewCaseTests(APITestCase):
+class ClassPreviewCaseTests(SignedInAPITestCase):
     def post(self, body):
         return self.client.post(PREVIEW_URL, body, format="json")
 
@@ -50,7 +49,7 @@ class ClassPreviewCaseTests(APITestCase):
         self.assertIsInstance(response.json()["density"], str)
 
 
-class ClassPreviewRejectionTests(APITestCase):
+class ClassPreviewRejectionTests(SignedInAPITestCase):
     """Case 5: each bad input is a 400 that names the failing field."""
 
     def post(self, body):
@@ -96,7 +95,7 @@ class ClassPreviewRejectionTests(APITestCase):
                 self.assert_rejected(body, field)
 
 
-class ClassPreviewSharesRulesTests(APITestCase):
+class ClassPreviewSharesRulesTests(SignedInAPITestCase):
     """The preview uses the quote request's own field rules, not a copy that can drift."""
 
     def test_messages_match_the_quote_request_for_the_same_bad_value(self):
@@ -134,7 +133,7 @@ class ClassPreviewSharesRulesTests(APITestCase):
         self.assertEqual(response.status_code, 200)
 
 
-class ClassPreviewSavesNothingTests(APITestCase):
+class ClassPreviewSavesNothingTests(SignedInAPITestCase):
     def counts(self):
         return QuoteRequest.objects.count(), HandlingUnit.objects.count()
 
@@ -152,6 +151,7 @@ class ClassPreviewSavesNothingTests(APITestCase):
 
     def test_counts_are_unchanged_when_data_already_exists(self):
         request = QuoteRequest.objects.create(
+            owner=make_user(),
             origin_street="100 Main St",
             origin_city="Allen",
             origin_state="TX",

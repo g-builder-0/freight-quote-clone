@@ -21,7 +21,7 @@ export function TextField({
 }: Common & {
   value: string;
   onChange: (value: string) => void;
-  type?: "text" | "date" | "tel" | "email";
+  type?: "text" | "date" | "tel" | "email" | "password";
   inputMode?: "numeric";
 }) {
   const id = useId();

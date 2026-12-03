@@ -19,6 +19,7 @@ from quotes.models import (
     TariffVersion,
     WeightBreakRate,
 )
+from quotes.tests.accounts_helpers import make_user
 from quotes.tests.tariff_fixture import TARIFFS
 
 NOW = datetime(2026, 11, 25, 14, 10, tzinfo=UTC)
@@ -99,7 +100,7 @@ class ImmutabilityTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        request = QuoteRequest.objects.create(
+        request = QuoteRequest.objects.create(owner=make_user(), 
             origin_street="1 A St", origin_city="Allen", origin_state="TX",
             origin_postal_code="75002", origin_location_type="business_dock",
             destination_street="2 B St", destination_city="Dallas", destination_state="TX",

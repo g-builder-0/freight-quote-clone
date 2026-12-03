@@ -3,6 +3,93 @@ info:
   title: Freight Quote Clone API
   version: 1.0.0
 paths:
+  /api/auth/login/:
+    post:
+      operationId: auth_login_create
+      description: |-
+        Sign in. Body: {"email", "password"}. One message for every failure, so the answer does
+        not reveal which emails have accounts.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignInBody'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SignInBody'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SignInBody'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailResponse'
+          description: ''
+        '400':
+          description: Not accepted.
+  /api/auth/logout/:
+    post:
+      operationId: auth_logout_create
+      description: End the session. Not an error when nobody is signed in.
+      tags:
+      - auth
+      responses:
+        '204':
+          description: Signed out.
+  /api/auth/me/:
+    get:
+      operationId: auth_me_retrieve
+      description: Who is signed in. Also sets the CSRF cookie the front end reads,
+        even when it answers 401.
+      tags:
+      - auth
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailResponse'
+          description: ''
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+  /api/auth/register/:
+    post:
+      operationId: auth_register_create
+      description: 'Create an account and sign in. Body: {"email", "password"}.'
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Register'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Register'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Register'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailResponse'
+          description: ''
+        '400':
+          description: Not accepted.
   /api/bookings/{id}/:
     get:
       operationId: bookings_retrieve
@@ -21,7 +108,7 @@ paths:
       tags:
       - bookings
       security:
-      - {}
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -35,6 +122,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorDetail'
           description: No such record.
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
   /api/bookings/{id}/bill-of-lading/:
     get:
       operationId: bookings_bill_of_lading_retrieve
@@ -50,7 +143,7 @@ paths:
       tags:
       - bookings
       security:
-      - {}
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -64,6 +157,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorDetail'
           description: No such record.
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
   /api/bookings/{id}/cancel/:
     post:
       operationId: bookings_cancel_create
@@ -91,7 +190,7 @@ paths:
               $ref: '#/components/schemas/CancelBody'
         required: true
       security:
-      - {}
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -120,6 +219,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorDetail'
           description: The record's state does not allow this.
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
   /api/bookings/{id}/events/:
     get:
       operationId: bookings_events_retrieve
@@ -136,7 +241,7 @@ paths:
       tags:
       - bookings
       security:
-      - {}
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -150,6 +255,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorDetail'
           description: No such record.
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
   /api/bookings/{id}/labels/:
     get:
       operationId: bookings_labels_retrieve
@@ -164,7 +275,7 @@ paths:
       tags:
       - bookings
       security:
-      - {}
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -184,6 +295,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorDetail'
           description: The record's state does not allow this.
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
   /api/class-preview/:
     post:
       operationId: class_preview_create
@@ -207,6 +324,7 @@ paths:
               $ref: '#/components/schemas/ClassPreview'
         required: true
       security:
+      - cookieAuth: []
       - {}
       responses:
         '200':
@@ -235,6 +353,7 @@ paths:
       tags:
       - limits
       security:
+      - cookieAuth: []
       - {}
       responses:
         '200':
@@ -267,6 +386,7 @@ paths:
               $ref: '#/components/schemas/PricePreview'
         required: true
       security:
+      - cookieAuth: []
       - {}
       responses:
         '200':
@@ -307,7 +427,7 @@ paths:
       tags:
       - quote-requests
       security:
-      - {}
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -315,6 +435,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedQuoteRequestList'
           description: ''
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
     post:
       operationId: quote_requests_create
       description: |-
@@ -336,7 +462,7 @@ paths:
               $ref: '#/components/schemas/QuoteRequest'
         required: true
       security:
-      - {}
+      - cookieAuth: []
       responses:
         '201':
           content:
@@ -353,6 +479,12 @@ paths:
           description: A problem with the request. An object keyed by field name;
             each value is a list of messages, or for a contact an object keyed by
             the contact's field names. A problem with the whole body is under `non_field_errors`.
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
   /api/quote-requests/{id}/:
     get:
       operationId: quote_requests_retrieve
@@ -370,7 +502,7 @@ paths:
       tags:
       - quote-requests
       security:
-      - {}
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -384,6 +516,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorDetail'
           description: No such record.
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
   /api/quote-requests/{id}/quotes/:
     get:
       operationId: quote_requests_quotes_retrieve
@@ -402,7 +540,7 @@ paths:
       tags:
       - quote-requests
       security:
-      - {}
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -416,6 +554,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorDetail'
           description: No such record.
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
     post:
       operationId: quote_requests_quotes_create
       description: |-
@@ -433,7 +577,7 @@ paths:
       tags:
       - quote-requests
       security:
-      - {}
+      - cookieAuth: []
       responses:
         '201':
           content:
@@ -462,6 +606,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorDetail'
           description: There is no current tariff version.
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
   /api/quotes/{id}/:
     get:
       operationId: quotes_retrieve
@@ -477,7 +627,7 @@ paths:
       tags:
       - quotes
       security:
-      - {}
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -491,6 +641,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorDetail'
           description: No such record.
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
   /api/quotes/{id}/bookings/:
     post:
       operationId: quotes_bookings_create
@@ -520,7 +676,7 @@ paths:
               $ref: '#/components/schemas/BookingBody'
         required: true
       security:
-      - {}
+      - cookieAuth: []
       responses:
         '201':
           content:
@@ -549,6 +705,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorDetail'
           description: The record's state does not allow this.
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
 components:
   schemas:
     BillOfLading:
@@ -842,6 +1004,14 @@ components:
       - email
       - name
       - phone
+    EmailResponse:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+      required:
+      - email
     ErrorDetail:
       type: object
       description: The body of a 404, 409 or 503 response.
@@ -1373,6 +1543,31 @@ components:
       required:
       - max
       - min
+    Register:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 150
+        password:
+          type: string
+          writeOnly: true
+          maxLength: 128
+      required:
+      - email
+      - password
+    SignInBody:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required:
+      - email
+      - password
     TextLimits:
       type: object
       properties:
@@ -1456,3 +1651,8 @@ components:
         * `crate` - Crate
         * `drum` - Drum
         * `carton` - Carton
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid

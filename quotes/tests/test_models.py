@@ -3,6 +3,7 @@ from decimal import Decimal
 from django.test import SimpleTestCase, TestCase
 
 from quotes.models import HandlingUnit, LocationType, QuoteRequest, UnitType
+from quotes.tests.accounts_helpers import make_user
 
 # Hand-calculated worked examples from the Slice 1 spec: (weight, length, width, height, class).
 WORKED_EXAMPLES = [
@@ -29,7 +30,7 @@ def make_request(**overrides):
         "pickup_date": "2026-11-16",
     }
     values.update(overrides)
-    return QuoteRequest.objects.create(**values)
+    return QuoteRequest.objects.create(owner=make_user(), **values)
 
 
 def make_unit(request, **overrides):

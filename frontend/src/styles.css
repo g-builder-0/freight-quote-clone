@@ -1132,3 +1132,50 @@ button.link {
     animation: none;
   }
 }
+
+/* Slice 8: accounts. */
+.account-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+  font-size: var(--size-body);
+  font-weight: var(--weight-normal);
+}
+
+.account-bar button {
+  background: transparent;
+  color: #ffffff;
+  border: 1px solid rgb(255 255 255 / 70%);
+}
+
+.account-bar button:hover:not(:disabled) {
+  background: rgb(255 255 255 / 15%);
+}
+
+.account-bar-error {
+  color: #ffd9d6;
+}
+
+.account-panel {
+  max-width: 420px;
+  margin: 24px auto;
+}
+
+.account-panel button[type="submit"] {
+  margin-top: var(--row-padding);
+}
+
+.account-switch {
+  margin: var(--panel-padding) 0 0;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 520px) {
+  .account-bar span:not(.account-bar-error) {
+    max-width: 130px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
