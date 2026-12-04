@@ -135,6 +135,8 @@ SPECTACULAR_SETTINGS = {
     # The origin and destination location types share one list of choices: one enum, not two.
     "ENUM_NAME_OVERRIDES": {
         "LocationTypeEnum": "quotes.models.LocationType",
+        # The booking's `status` field and the list's `?status=` filter share one list of values.
+        "BookingStatusEnum": "quotes.models.BookingStatus",
     },
     # Slice 8: list the 401 answer on every operation that needs a sign-in.
     "POSTPROCESSING_HOOKS": [

@@ -12,6 +12,7 @@ import QuoteFormLayout from "./pages/QuoteFormLayout";
 import QuoteFormPage1 from "./pages/QuoteFormPage1";
 import QuoteFormPage2 from "./pages/QuoteFormPage2";
 import QuotesPage from "./pages/QuotesPage";
+import ShipmentsPage from "./pages/ShipmentsPage";
 import SignInPage from "./pages/SignInPage";
 
 // The site header and page width. The two print pages sit outside it, so they print without it.
@@ -45,6 +46,7 @@ export default function App() {
           <Route path="sign-in" element={<SignInPage />} />
           <Route path="create-account" element={<CreateAccountPage />} />
           <Route element={<RequireAccount />}>
+            <Route path="shipments" element={<ShipmentsPage />} />
             <Route element={<QuoteFormLayout />}>
               <Route index element={<QuoteFormPage1 />} />
               <Route path="items" element={<QuoteFormPage2 />} />

@@ -1179,3 +1179,157 @@ button.link {
     white-space: nowrap;
   }
 }
+
+/* Slice 9: My shipments. Status colours checked against WCAG AA (4.5:1): all of them 7:1 or more. */
+.account-link {
+  color: #ffffff;
+  font-size: var(--size-body);
+  font-weight: var(--weight-medium);
+}
+
+.shipments {
+  max-width: 860px;
+  margin: 24px auto;
+}
+
+.shipments-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.shipments-head h1 {
+  margin: 0;
+  font-size: var(--size-page-heading);
+}
+
+.shipments-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.shipments-count {
+  margin: var(--panel-padding) 0 var(--row-padding);
+  color: var(--text-secondary);
+}
+
+.shipment-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--row-padding);
+}
+
+.shipment-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  padding: var(--panel-padding);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: #ffffff;
+  color: var(--text);
+  text-decoration: none;
+  box-shadow: var(--card-shadow);
+}
+
+.shipment-row:hover,
+.shipment-row:focus-visible {
+  border-color: var(--blue);
+}
+
+.shipment-number {
+  font-weight: var(--weight-medium);
+  color: var(--navy);
+}
+
+.shipment-status {
+  justify-self: end;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: var(--size-table-heading);
+  font-weight: var(--weight-medium);
+  background: var(--tag-bg);
+  color: var(--tag-text);
+}
+
+.shipment-status.status-picked_up,
+.shipment-status.status-in_transit {
+  background: #fff1d6;
+  color: #6b4200;
+}
+
+.shipment-status.status-delivered {
+  background: #dff3e3;
+  color: #14532d;
+}
+
+.shipment-status.status-cancelled {
+  background: #eceff3;
+  color: var(--text-secondary);
+}
+
+.shipment-route {
+  grid-column: 1 / -1;
+  font-size: var(--size-heading);
+}
+
+.shipment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  color: var(--text-secondary);
+}
+
+.shipment-total {
+  justify-self: end;
+  font-size: var(--size-heading);
+  font-weight: var(--weight-medium);
+}
+
+.shipments-pages {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: var(--panel-padding);
+}
+
+.shipments-empty {
+  padding: 24px 0;
+  text-align: center;
+}
+
+.button-link {
+  display: inline-block;
+  padding: 8px 16px;
+  border-radius: var(--radius);
+  background: var(--blue);
+  color: #ffffff;
+  font-size: var(--size-button);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+
+.button-link:hover {
+  background: var(--blue-dark);
+}
+
+@media (max-width: 520px) {
+  .site-header {
+    flex-wrap: wrap;
+    font-size: 18px;
+  }
+  .account-bar {
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+  .account-bar span:not(.account-bar-error) {
+    max-width: 45vw;
+  }
+}

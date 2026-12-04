@@ -3,6 +3,7 @@ from decimal import ROUND_HALF_UP
 
 from django.db import transaction
 from django.utils import timezone
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from . import pickup
@@ -250,6 +251,66 @@ class TrackingEventSerializer(serializers.ModelSerializer):
         model = TrackingEvent
         fields = ["status", "occurred_at", "location", "note"]
         read_only_fields = fields
+
+
+class BookingCarrierSerializer(serializers.Serializer):
+    """The carrier on a booking row: its code and display name."""
+
+    code = serializers.CharField()
+    name = serializers.CharField()
+
+
+class BookingPlaceSerializer(serializers.Serializer):
+    """One end of a booking's route on a list row: city and two-letter state."""
+
+    city = serializers.CharField()
+    state = serializers.CharField()
+
+
+class BookingSummarySerializer(serializers.ModelSerializer):
+    """One row of the shipper's list of bookings (Slice 9): what a row shows and nothing private.
+
+    The contacts, the events and the bill of lading stay on the single-booking endpoints. The
+    route and pickup date come from the quote's request, so the view loads that with the booking.
+    """
+
+    booking_number = serializers.CharField(read_only=True)
+    carrier = serializers.SerializerMethodField()
+    confirmation_total = serializers.DecimalField(
+        source="quote.total", max_digits=10, decimal_places=2, read_only=True
+    )
+    pickup_date = serializers.DateField(source="quote.quote_request.pickup_date", read_only=True)
+    origin = serializers.SerializerMethodField()
+    destination = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Booking
+        fields = [
+            "id",
+            "booking_number",
+            "status",
+            "carrier",
+            "confirmation_total",
+            "booked_at",
+            "pickup_date",
+            "origin",
+            "destination",
+        ]
+        read_only_fields = fields
+
+    @extend_schema_field(BookingCarrierSerializer)
+    def get_carrier(self, booking: Booking) -> dict:
+        return {"code": booking.quote.carrier_code, "name": booking.quote.carrier_name}
+
+    @extend_schema_field(BookingPlaceSerializer)
+    def get_origin(self, booking: Booking) -> dict:
+        request = booking.quote.quote_request
+        return {"city": request.origin_city, "state": request.origin_state}
+
+    @extend_schema_field(BookingPlaceSerializer)
+    def get_destination(self, booking: Booking) -> dict:
+        request = booking.quote.quote_request
+        return {"city": request.destination_city, "state": request.destination_state}
 
 
 class BookingSerializer(serializers.ModelSerializer):

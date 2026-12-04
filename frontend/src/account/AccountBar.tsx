@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { accountMessages } from "./messages";
 import { useAccount } from "./useAccount";
 
@@ -14,6 +15,9 @@ export default function AccountBar() {
           {accountMessages.signOutFailed}
         </span>
       )}
+      <Link to="/shipments" className="account-link">
+        My shipments
+      </Link>
       <span>{state.email}</span>
       <button
         type="button"

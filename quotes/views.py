@@ -1,7 +1,8 @@
 from django.db.models import Exists, OuterRef
-from drf_spectacular.utils import extend_schema, extend_schema_view
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -27,6 +28,7 @@ from .schema_serializers import (
 )
 from .serializers import (
     BookingSerializer,
+    BookingSummarySerializer,
     ClassPreviewResultSerializer,
     ClassPreviewSerializer,
     PricePreviewPriceSerializer,
@@ -179,21 +181,52 @@ def _booking_input(data):
     return shipper, receiver, instructions, errors
 
 
+STATUS_FILTER = OpenApiParameter(
+    "status",
+    str,
+    enum=list(BookingStatus.values),
+    description="Only bookings with this status. Leave out (or empty) for all.",
+)
+
+
 @extend_schema_view(
+    list=extend_schema(
+        parameters=[STATUS_FILTER],
+        responses={200: BookingSummarySerializer(many=True), 400: BAD_REQUEST},
+    ),
     retrieve=extend_schema(responses={200: BookingSerializer, 404: NOT_FOUND}),
 )
-class BookingViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
-    """One booking, its bill of lading, pallet labels, tracking events, and cancellation.
+class BookingViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+    """The signed-in shipper's bookings: a paginated list, and one booking with its bill of
+    lading, pallet labels, tracking events, and cancellation.
 
-    Bookings cannot be updated or deleted except by cancelling (405). Errors: 400 for a bad body
-    (reported first), 404 for an unknown booking, 409 when the booking's state blocks the request.
+    The list is paginated (page size set in settings), newest booked first, and can be filtered
+    with `?status=`. Bookings cannot be created here, updated or deleted except by cancelling
+    (405). Errors: 400 for a bad body or an unknown `status` (reported first), 404 for an unknown
+    booking, 409 when the booking's state blocks the request.
     """
 
     queryset = Booking.objects.select_related("quote").prefetch_related("events")
     serializer_class = BookingSerializer
 
+    def get_serializer_class(self):
+        return BookingSummarySerializer if self.action == "list" else BookingSerializer
+
     def get_queryset(self):
-        return super().get_queryset().filter(quote__quote_request__owner=self.request.user)
+        queryset = super().get_queryset().filter(quote__quote_request__owner=self.request.user)
+        if self.action == "list":
+            # A row needs the quote's request (route, pickup date) but not the events.
+            queryset = queryset.select_related("quote__quote_request").prefetch_related(None)
+        return queryset
+
+    def filter_queryset(self, queryset):
+        wanted = self.request.query_params.get("status", "")
+        if self.action == "list" and wanted:
+            if wanted not in BookingStatus.values:
+                allowed = ", ".join(BookingStatus.values)
+                raise ValidationError({"status": [f"Choose one of: {allowed}."]})
+            queryset = queryset.filter(status=wanted)
+        return super().filter_queryset(queryset)
 
     @extend_schema(responses={200: BillOfLadingSerializer, 404: NOT_FOUND})
     @action(detail=True, methods=["get"], url_path="bill-of-lading")

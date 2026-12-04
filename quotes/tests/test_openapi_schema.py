@@ -34,6 +34,7 @@ METHODS = ("get", "post", "put", "patch", "delete")
 TITLE = "Freight Quote Clone API"
 VERSION = "1.0.0"
 
+BOOKINGS = "/api/bookings/"
 BOOK = "/api/quotes/{id}/bookings/"
 CANCEL = "/api/bookings/{id}/cancel/"
 BOL = "/api/bookings/{id}/bill-of-lading/"
@@ -54,6 +55,7 @@ EXPECTED_OPERATIONS = {
     ("POST", QUOTES_OF_REQUEST),
     ("GET", "/api/quotes/{id}/"),
     ("POST", BOOK),
+    ("GET", BOOKINGS),
     ("GET", "/api/bookings/{id}/"),
     ("GET", BOL),
     ("GET", LABELS),
@@ -167,11 +169,11 @@ class Slice4EventsSchemaTests(SignedInAPITestCase):
 
 
 class Case2OperationsTests(SignedInAPITestCase):
-    def test_exactly_these_19_operations_and_not_the_schema_endpoint(self):
+    def test_exactly_these_20_operations_and_not_the_schema_endpoint(self):
         paths = get_schema(self)["paths"]
         found = {(m.upper(), p) for p, item in paths.items() for m in METHODS if m in item}
         self.assertEqual(found, EXPECTED_OPERATIONS)
-        self.assertEqual(len(found), 19)
+        self.assertEqual(len(found), 20)
         self.assertNotIn(SCHEMA_URL, paths)
 
 
@@ -415,6 +417,7 @@ class Case7SuccessCodesTests(BookingApiBase):
         booking_id = booked.json()["id"]
         base = f"/api/bookings/{booking_id}/"
         record("GET", "/api/bookings/{id}/", self.client.get(base))
+        record("GET", BOOKINGS, self.client.get(BOOKINGS))
         record("GET", BOL, self.client.get(base + "bill-of-lading/"))
         record("GET", LABELS, self.client.get(base + "labels/"))
         record("GET", EVENTS, self.client.get(base + "events/"))
@@ -540,3 +543,60 @@ class Slice8SignInSchemaTests(SignedInAPITestCase):
             self.assertEqual(set(body["required"]), {"email", "password"}, path)
         reply = response_body(schema, "GET", ME, "200")
         self.assertEqual(set(reply["required"]), {"email"})
+
+
+class Slice9BookingListSchemaTests(SignedInAPITestCase):
+    """Case 10: the schema describes the list of bookings, and the live answers match it."""
+
+    def test_the_list_operation_describes_its_status_filter_and_its_answers(self):
+        schema = get_schema(self)
+        list_operation = operation(schema, "GET", BOOKINGS)
+        self.assertEqual(set(list_operation["responses"]), {"200", "400", "401"})
+        (status_filter,) = [p for p in list_operation["parameters"] if p["name"] == "status"]
+        self.assertEqual(status_filter["in"], "query")
+        self.assertIs(status_filter.get("required", False), False)
+        values = resolve(schema, status_filter["schema"])["enum"]
+        self.assertEqual(
+            sorted(values), sorted(["booked", "picked_up", "in_transit", "delivered", "cancelled"])
+        )
+
+    def test_the_status_filter_and_the_booking_share_one_list_of_values(self):
+        components = get_schema(self)["components"]["schemas"]
+        self.assertIn("BookingStatusEnum", components)
+        self.assertFalse([name for name in components if name.startswith("StatusDa")])
+
+    def test_the_200_is_a_page_of_booking_summaries(self):
+        schema = get_schema(self)
+        page = response_body(schema, "GET", BOOKINGS, 200)
+        self.assertEqual(set(page["required"]), {"count", "results"})
+        row = resolve(schema, page["properties"]["results"]["items"])
+        self.assertEqual(
+            set(row["properties"]),
+            {
+                "id",
+                "booking_number",
+                "status",
+                "carrier",
+                "confirmation_total",
+                "booked_at",
+                "pickup_date",
+                "origin",
+                "destination",
+            },
+        )
+        self.assertEqual(
+            set(resolve(schema, row["properties"]["origin"])["properties"]), {"city", "state"}
+        )
+        self.assertEqual(
+            set(resolve(schema, row["properties"]["carrier"])["properties"]), {"code", "name"}
+        )
+
+    def test_a_real_page_and_a_real_400_match_what_the_schema_declares(self):
+        schema = get_schema(self)
+        page = response_body(schema, "GET", BOOKINGS, 200)
+        live = self.client.get(BOOKINGS)
+        self.assertEqual(live.status_code, 200)
+        self.assertEqual(set(live.json()), set(page["properties"]))
+        bad = self.client.get(BOOKINGS, {"status": "lost"})
+        self.assertEqual(bad.status_code, 400)
+        self.assertIn("400", operation(schema, "GET", BOOKINGS)["responses"])

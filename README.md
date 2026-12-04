@@ -14,6 +14,7 @@ Details, rules and worked examples are in the slice specs in `docs/slices/`.
 | `GET /api/quote-requests/{id}/quotes/` | Every quote made for the request. |
 | `GET /api/quotes/{id}/` | One quote with its line items. |
 | `POST /api/quotes/{id}/bookings/` | Book a quote (shipper and receiver contacts, optional instructions). |
+| `GET /api/bookings/` | Your bookings, newest first (paginated, 20 to a page), as short summaries; filter with `?status=booked` (or `picked_up`, `in_transit`, `delivered`, `cancelled`). |
 | `GET /api/bookings/{id}/` | One booking, with its tracking events. |
 | `GET /api/bookings/{id}/bill-of-lading/` | The bill of lading snapshot. |
 | `GET /api/bookings/{id}/labels/` | Pallet labels, one per unit (409 if cancelled). |
@@ -47,6 +48,8 @@ Four of the screens, taken on 2026-12-02 from the running app (after the Slice 7
   </tr>
 </table>
 
+The header's **My shipments** link (Slice 9) opens your own bookings, newest first, with a status filter and Previous and Next buttons; each row opens that booking's confirmation page. Screenshots: [desktop](docs/screenshots/slice9_1_my_shipments_desktop.png), [phone width](docs/screenshots/slice9_3_my_shipments_phone.png), [filtered](docs/screenshots/slice9_2_status_filter_desktop.png) and [no shipments yet](docs/screenshots/slice9_4_no_shipments_desktop.png).
+
 Before the first run, create the database tables once with `python manage.py migrate`.
 
 You need Node 22.22 or newer (Node 26 was used) and the back end running. In two terminals:
@@ -74,7 +77,7 @@ Other commands, run in `frontend/`:
 - No broker markup (the `apply_markup` seam returns the price unchanged).
 - Accessorial fees ignore which end of the trip they apply to.
 - No reweigh or reclassification adjustment after booking.
-- Per-request quote history is unpaginated (3 quotes per click); pagination belongs on a future "all my quotes" list.
+- Per-request quote history is unpaginated (3 quotes per click). The shipper's list (Slice 9) shows bookings only, so quote requests that were never booked, and expired quotes, have no list screen of their own; there is no search, no choice of page size and no "ship this again".
 - Bookings: the bill of lading has no payment terms and no PDF form; a booking cannot be edited (only cancelled, and only while `booked`); no reweigh adjustment. Tracking events (Slice 4) are recorded by staff in the Django admin screen ("Tracking events") or with `python manage.py advance_booking BK-000001 picked_up --location "Dallas, TX"`; the API only lists them, because it has no sign-in to say who may record one.
 - Accounts (Slice 8): no email verification and no password reset; no limit on wrong passwords; an account cannot be edited or deleted; the sign-in is a session cookie, so the front end and the API must be served from one address (true in development through Vite, and for a normal deployment behind one host). Records that existed before accounts belong to an inactive `legacy@example.invalid` account, so no one can see them. Tracking events are still recorded by staff in the Django admin (see above).
 - A signed-in shipper sees only their own quote requests, quotes and bookings; another account's record answers 404, the same as a record that does not exist.

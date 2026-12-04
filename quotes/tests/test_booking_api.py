@@ -397,7 +397,9 @@ class ErrorTests(BookingApiBase):
             response = getattr(self.client, wrong)(f"{url}{suffix}")
             self.assertEqual(response.status_code, 405, suffix)
         self.assertEqual(self.client.get(f"/api/quotes/{self.quote.pk}/bookings/").status_code, 405)
-        self.assertEqual(self.client.get("/api/bookings/").status_code, 404)
+        # Slice 9 added the list (GET); creating a booking is still only done through a quote.
+        self.assertEqual(self.client.get("/api/bookings/").status_code, 200)
+        self.assertEqual(self.client.post("/api/bookings/", {}, format="json").status_code, 405)
         self.assertEqual(Booking.objects.count(), 1)
 
 

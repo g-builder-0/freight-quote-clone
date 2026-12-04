@@ -75,6 +75,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bookings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The signed-in shipper's bookings: a paginated list, and one booking with its bill of
+         *     lading, pallet labels, tracking events, and cancellation.
+         *
+         *     The list is paginated (page size set in settings), newest booked first, and can be filtered
+         *     with `?status=`. Bookings cannot be created here, updated or deleted except by cancelling
+         *     (405). Errors: 400 for a bad body or an unknown `status` (reported first), 404 for an unknown
+         *     booking, 409 when the booking's state blocks the request.
+         */
+        get: operations["bookings_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bookings/{id}/": {
         parameters: {
             query?: never;
@@ -83,10 +108,13 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description One booking, its bill of lading, pallet labels, tracking events, and cancellation.
+         * @description The signed-in shipper's bookings: a paginated list, and one booking with its bill of
+         *     lading, pallet labels, tracking events, and cancellation.
          *
-         *     Bookings cannot be updated or deleted except by cancelling (405). Errors: 400 for a bad body
-         *     (reported first), 404 for an unknown booking, 409 when the booking's state blocks the request.
+         *     The list is paginated (page size set in settings), newest booked first, and can be filtered
+         *     with `?status=`. Bookings cannot be created here, updated or deleted except by cancelling
+         *     (405). Errors: 400 for a bad body or an unknown `status` (reported first), 404 for an unknown
+         *     booking, 409 when the booking's state blocks the request.
          */
         get: operations["bookings_retrieve"];
         put?: never;
@@ -431,6 +459,16 @@ export interface components {
             receiver_contact: components["schemas"]["ContactBody"];
             special_instructions?: string;
         };
+        /** @description The carrier on a booking row: its code and display name. */
+        BookingCarrier: {
+            code: string;
+            name: string;
+        };
+        /** @description One end of a booking's route on a list row: city and two-letter state. */
+        BookingPlace: {
+            city: string;
+            state: string;
+        };
         /**
          * @description * `booked` - Booked
          *     * `picked_up` - Picked up
@@ -440,6 +478,26 @@ export interface components {
          * @enum {string}
          */
         BookingStatusEnum: "booked" | "picked_up" | "in_transit" | "delivered" | "cancelled";
+        /**
+         * @description One row of the shipper's list of bookings (Slice 9): what a row shows and nothing private.
+         *
+         *     The contacts, the events and the bill of lading stay on the single-booking endpoints. The
+         *     route and pickup date come from the quote's request, so the view loads that with the booking.
+         */
+        BookingSummary: {
+            readonly id: number;
+            readonly booking_number: string;
+            readonly status: components["schemas"]["BookingStatusEnum"];
+            readonly carrier: components["schemas"]["BookingCarrier"];
+            /** Format: decimal */
+            readonly confirmation_total: string;
+            /** Format: date-time */
+            readonly booked_at: string;
+            /** Format: date */
+            readonly pickup_date: string;
+            readonly origin: components["schemas"]["BookingPlace"];
+            readonly destination: components["schemas"]["BookingPlace"];
+        };
         /** @description The body of `POST /api/bookings/{id}/cancel/`. */
         CancelBody: {
             reason: string;
@@ -557,6 +615,21 @@ export interface components {
          * @enum {string}
          */
         LocationTypeEnum: "business_dock" | "residential" | "limited_access" | "construction_site";
+        PaginatedBookingSummaryList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["BookingSummary"][];
+        };
         PaginatedQuoteRequestList: {
             /** @example 123 */
             count: number;
@@ -852,6 +925,50 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    bookings_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Only bookings with this status. Leave out (or empty) for all. */
+                status?: "booked" | "cancelled" | "delivered" | "in_transit" | "picked_up";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedBookingSummaryList"];
+                };
+            };
+            /** @description A problem with the request. An object keyed by field name; each value is a list of messages, or for a contact an object keyed by the contact's field names. A problem with the whole body is under `non_field_errors`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
             };
         };
     };
