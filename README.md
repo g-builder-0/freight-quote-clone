@@ -18,12 +18,29 @@ Details, rules and worked examples are in the slice specs in `docs/slices/`.
 | `GET /api/bookings/{id}/` | One booking, with its tracking events. |
 | `GET /api/bookings/{id}/bill-of-lading/` | The bill of lading snapshot. |
 | `GET /api/bookings/{id}/labels/` | Pallet labels, one per unit (409 if cancelled). |
-| `GET /api/bookings/{id}/events/` | Tracking events (picked up, in transit, delivered), oldest first. Read-only. |
+| `GET /api/bookings/{id}/events/` | Tracking events (picked up, in transit, delivered), oldest first. Read-only for shippers. |
+| `POST /api/carrier-updates/` | A carrier reports picked up, in transit or delivered for a booking (Slice 10). Public, but signed with the carrier's secret; see below. |
 | `POST /api/bookings/{id}/cancel/` | Cancel a booking with a reason. |
 | `POST /api/class-preview/` | Density and suggested class for one unit; saves nothing. |
 | `GET /api/limits/` | The size, weight and text-length limits the API enforces, for counters and messages. |
 | `POST /api/price-preview/` | One estimated price per carrier, with its line items and transit days, for a shipment; saves nothing. |
 | `GET /api/schema/` | The OpenAPI description of this API (YAML by default, JSON with `?format=json`). |
+
+## Carrier tracking updates (Slice 10)
+`POST /api/carrier-updates/` lets a carrier's system move a booking along without staff. It needs no sign-in; the signature is the only gate. Spec: `docs/slices/slice_10_carrier_updates.md`.
+
+Set one secret per carrier in `.env` (see `.env.example`), as `code=secret` pairs: `CARRIER_WEBHOOK_SECRETS=cheap=...,mid=...,fast=...`. With none set, every request is refused. Restart the server after changing it.
+
+A carrier sends three headers and a JSON body:
+
+- `X-Carrier`: its code (`cheap`, `mid` or `fast`).
+- `X-Timestamp`: Unix time in seconds. A timestamp more than 5 minutes from the server's clock is refused.
+- `X-Signature`: the hex HMAC-SHA256, made with the carrier's secret, of the text `<X-Timestamp>.<the raw body>`.
+- Body: `event_id` (the carrier's own id for this update), `booking_number` (for example `BK-000001`), `status` (`picked_up`, `in_transit` or `delivered`), `occurred_at` (with a time zone), and optionally `location` and `note`.
+
+Answers: 201 recorded; 200 the same `event_id` was already recorded for that booking (nothing new, safe to retry); 400 a field problem; 401 the signature is not valid, or the timestamp is too old or too new; 404 no such booking for that carrier; 409 the booking cannot take that step (nothing recorded). A carrier can check its signing code against the known example in `quotes/tests/test_carrier_signature.py`.
+
+To act as a carrier while developing, run the server with secrets set and use `python manage.py simulate_carrier_update BK-000001 picked_up --location "Allen, TX"` (it signs and sends the update; `--url` points it at another address, for example the Vite one). Screenshots of My shipments before and after an update: [before](docs/screenshots/slice10_1_before_update.png), [after](docs/screenshots/slice10_2_after_carrier_update.png).
 
 ## The API description (OpenAPI schema)
 `docs/openapi.yaml` describes every endpoint above: its paths, request and response shapes, required fields, length limits and error responses. The front end builds its types from this file. It is generated, so do not edit it by hand. After changing anything that affects the API, regenerate it and commit it with the change:
@@ -78,6 +95,7 @@ Other commands, run in `frontend/`:
 - Accessorial fees ignore which end of the trip they apply to.
 - No reweigh or reclassification adjustment after booking.
 - Per-request quote history is unpaginated (3 quotes per click). The shipper's list (Slice 9) shows bookings only, so quote requests that were never booked, and expired quotes, have no list screen of their own; there is no search, no choice of page size and no "ship this again".
-- Bookings: the bill of lading has no payment terms and no PDF form; a booking cannot be edited (only cancelled, and only while `booked`); no reweigh adjustment. Tracking events (Slice 4) are recorded by staff in the Django admin screen ("Tracking events") or with `python manage.py advance_booking BK-000001 picked_up --location "Dallas, TX"`; the API only lists them, because it has no sign-in to say who may record one.
-- Accounts (Slice 8): no email verification and no password reset; no limit on wrong passwords; an account cannot be edited or deleted; the sign-in is a session cookie, so the front end and the API must be served from one address (true in development through Vite, and for a normal deployment behind one host). Records that existed before accounts belong to an inactive `legacy@example.invalid` account, so no one can see them. Tracking events are still recorded by staff in the Django admin (see above).
+- Bookings: the bill of lading has no payment terms and no PDF form; a booking cannot be edited (only cancelled, and only while `booked`); no reweigh adjustment. Tracking events (Slice 4) are recorded by staff in the Django admin screen ("Tracking events") or with `python manage.py advance_booking BK-000001 picked_up --location "Dallas, TX"`; a carrier's signed update (Slice 10) records them too. The shipper's API only lists them.
+- Accounts (Slice 8): no email verification and no password reset; no limit on wrong passwords; an account cannot be edited or deleted; the sign-in is a session cookie, so the front end and the API must be served from one address (true in development through Vite, and for a normal deployment behind one host). Records that existed before accounts belong to an inactive `legacy@example.invalid` account, so no one can see them. Tracking events are recorded by staff or by a carrier's signed update (see above), never by the shipper.
 - A signed-in shipper sees only their own quote requests, quotes and bookings; another account's record answers 404, the same as a record that does not exist.
+- Carrier updates (Slice 10): the message is our own JSON with our own status names, not any real carrier's format; the booking is named by our booking number; secrets are read once at start-up (no rotation without a restart, one secret per carrier at a time); there is no rate limit and no stored log of messages received, only the events that were accepted; a carrier cannot report a cancellation or a status other than the three tracking statuses; and the shipper's screens do not refresh themselves (a reload shows the new status).

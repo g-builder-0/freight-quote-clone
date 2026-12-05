@@ -169,6 +169,13 @@ CONFLICT = OpenApiResponse(
 NO_TARIFF = OpenApiResponse(
     ErrorDetailSerializer, description="There is no current tariff version."
 )
+UNAUTHORIZED_SIGNATURE = OpenApiResponse(
+    ErrorDetailSerializer,
+    description=(
+        "The signature is not valid (a missing header, an unknown carrier, a wrong signature), "
+        "or the timestamp is more than 5 minutes from our clock."
+    ),
+)
 BAD_REQUEST = OpenApiResponse(
     OpenApiTypes.OBJECT,
     description=(

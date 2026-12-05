@@ -1,4 +1,9 @@
+import json
+
+from django.conf import settings
+from django.db import IntegrityError
 from django.db.models import Exists, OuterRef
+from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
@@ -9,14 +14,23 @@ from rest_framework.views import APIView
 
 from . import contacts, models, serializers
 from .bill_of_lading import build_labels
-from .booking_service import BookingConflict, book_quote, cancel_booking
-from .models import Booking, BookingStatus, HandlingUnit, Quote, QuoteRequest
+from .booking_service import BookingConflict, book_quote, cancel_booking, record_event
+from .carrier_webhooks import verify
+from .models import (
+    Booking,
+    BookingStatus,
+    HandlingUnit,
+    Quote,
+    QuoteRequest,
+    TrackingEvent,
+)
 from .pickup import PickupDateError
 from .schema_serializers import (
     BAD_REQUEST,
     CONFLICT,
     NO_TARIFF,
     NOT_FOUND,
+    UNAUTHORIZED_SIGNATURE,
     BillOfLadingSerializer,
     BookingBodySerializer,
     CancelBodySerializer,
@@ -29,6 +43,8 @@ from .schema_serializers import (
 from .serializers import (
     BookingSerializer,
     BookingSummarySerializer,
+    CarrierUpdateResultSerializer,
+    CarrierUpdateSerializer,
     ClassPreviewResultSerializer,
     ClassPreviewSerializer,
     PricePreviewPriceSerializer,
@@ -250,7 +266,8 @@ class BookingViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
     @action(detail=True, methods=["get"], url_path="events")
     def events(self, request, pk=None):
         """The booking's tracking events, oldest first. Read-only: events are recorded by staff
-        (admin screen or the advance_booking command), never through the API."""
+        (admin screen or the advance_booking command) or by a carrier's signed update, never by
+        the shipper."""
         events = self.get_object().events.all()
         return Response({"events": TrackingEventSerializer(events, many=True).data})
 
@@ -360,3 +377,154 @@ class PricePreviewView(APIView):
                 "prices": PricePreviewPriceSerializer(priced, many=True).data,
             }
         )
+
+
+NOT_VALID = "The signature is not valid."
+TOO_OLD = "The request is too old or too new. Check the sender's clock."
+NO_BOOKING = "There is no booking with that number for this carrier."
+
+
+def webhook_now():
+    """The current time for carrier updates. A small function so tests can fix the time."""
+    return timezone.now()
+
+
+def existing_event(booking, event_id: str):
+    """The event already recorded for this booking with the carrier's `event_id`, or None."""
+    return TrackingEvent.objects.filter(booking=booking, external_id=event_id).first()
+
+
+def _booking_for_carrier(number: str, carrier: str):
+    """The booking with this booking number made with `carrier`, or None for anything else
+    (no such number, a malformed one, or another carrier's booking: all look the same)."""
+    number = number.strip().upper()
+    prefix, _, digits = number.partition("-")
+    if prefix != "BK" or not digits.isascii() or not digits.isdigit() or len(digits) > 9:
+        return None
+    booking = Booking.objects.select_related("quote").filter(pk=int(digits)).first()
+    if booking is None or booking.booking_number != number:
+        return None
+    return booking if booking.quote.carrier_code == carrier else None
+
+
+def _carrier_answer(booking, event, duplicate: bool) -> Response:
+    data = {
+        "booking_number": booking.booking_number,
+        "event_id": event.external_id,
+        "status": event.status,
+        "duplicate": duplicate,
+    }
+    return Response(data, status=status.HTTP_200_OK if duplicate else status.HTTP_201_CREATED)
+
+
+class CarrierUpdateView(APIView):
+    """POST: a carrier reports that a booking was picked up, is in transit or was delivered.
+
+    Open to the public, so the signature is the only gate (see `quotes/carrier_webhooks.py`).
+    Nothing is said about why a request failed until its signature has been checked: an unknown
+    carrier, a missing header and a wrong signature all get the same 401. After that, the
+    update goes through `record_event`, the same rules staff updates follow.
+    """
+
+    authentication_classes: list = []  # no session, so no CSRF token is asked for
+    permission_classes = [AllowAny]  # the signature is checked below
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                "X-Carrier",
+                str,
+                OpenApiParameter.HEADER,
+                required=True,
+                description="The carrier's code, for example `mid`.",
+            ),
+            OpenApiParameter(
+                "X-Timestamp",
+                int,
+                OpenApiParameter.HEADER,
+                required=True,
+                description="Unix time in seconds. Refused when more than 5 minutes from ours.",
+            ),
+            OpenApiParameter(
+                "X-Signature",
+                str,
+                OpenApiParameter.HEADER,
+                required=True,
+                description=(
+                    "Hex HMAC-SHA256, made with the carrier's secret, of the text "
+                    "`<X-Timestamp>.<raw request body>`."
+                ),
+            ),
+        ],
+        request=CarrierUpdateSerializer,
+        responses={
+            200: CarrierUpdateResultSerializer,
+            201: CarrierUpdateResultSerializer,
+            400: BAD_REQUEST,
+            401: UNAUTHORIZED_SIGNATURE,
+            404: NOT_FOUND,
+            409: CONFLICT,
+        },
+        auth=[],
+    )
+    def post(self, request):
+        """Record one progress update from a carrier. Responses: 201 recorded; 200 the same
+        `event_id` was already recorded (nothing new); 409 the booking cannot take that step."""
+        raw = request.body
+        carrier = request.META.get("HTTP_X_CARRIER", "")
+        timestamp = request.META.get("HTTP_X_TIMESTAMP", "")
+        signature = request.META.get("HTTP_X_SIGNATURE", "")
+        secret = settings.CARRIER_WEBHOOK_SECRETS.get(carrier)
+        if not secret or not verify(secret, timestamp, raw, signature):
+            return Response({"detail": NOT_VALID}, status=status.HTTP_401_UNAUTHORIZED)
+        now = webhook_now()
+        tolerance = settings.CARRIER_WEBHOOK_TOLERANCE_SECONDS
+        if abs(int(timestamp) - now.timestamp()) > tolerance:
+            return Response({"detail": TOO_OLD}, status=status.HTTP_401_UNAUTHORIZED)
+
+        try:
+            data = json.loads(raw)
+        except ValueError:
+            return Response(
+                {"detail": "The body is not valid JSON."}, status=status.HTTP_400_BAD_REQUEST
+            )
+        if not isinstance(data, dict):
+            return Response(
+                {"detail": "The body must be a JSON object."}, status=status.HTTP_400_BAD_REQUEST
+            )
+        serializer = CarrierUpdateSerializer(data=data, context={"now": now})
+        serializer.is_valid(raise_exception=True)
+        update = serializer.validated_data
+
+        booking = _booking_for_carrier(update["booking_number"], carrier)
+        if booking is None:
+            return Response({"detail": NO_BOOKING}, status=status.HTTP_404_NOT_FOUND)
+        repeat = existing_event(booking, update["event_id"])
+        if repeat is not None:
+            return _carrier_answer(booking, repeat, duplicate=True)
+        if update["occurred_at"] < booking.booked_at:
+            raise ValidationError({"occurred_at": ["The time is before the booking was made."]})
+
+        try:
+            event = record_event(
+                booking,
+                update["status"],
+                now,
+                source="api",
+                occurred_at=update["occurred_at"],
+                location=update.get("location", ""),
+                note=update.get("note", ""),
+                external_id=update["event_id"],
+            )
+        except (BookingConflict, IntegrityError) as error:
+            # Two copies of one update can arrive together. The second finds the first already
+            # recorded (a refused step or a uniqueness clash); that is a repeat, not an error.
+            repeat = TrackingEvent.objects.filter(
+                booking=booking, external_id=update["event_id"]
+            ).first()
+            if repeat is not None:
+                return _carrier_answer(booking, repeat, duplicate=True)
+            if isinstance(error, BookingConflict):
+                return _conflict(error)
+            raise
+        return _carrier_answer(booking, event, duplicate=False)

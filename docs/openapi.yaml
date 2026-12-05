@@ -288,7 +288,8 @@ paths:
       operationId: bookings_events_retrieve
       description: |-
         The booking's tracking events, oldest first. Read-only: events are recorded by staff
-        (admin screen or the advance_booking command), never through the API.
+        (admin screen or the advance_booking command) or by a carrier's signed update, never by
+        the shipper.
       parameters:
       - in: path
         name: id
@@ -359,6 +360,87 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorDetail'
+  /api/carrier-updates/:
+    post:
+      operationId: carrier_updates_create
+      description: |-
+        Record one progress update from a carrier. Responses: 201 recorded; 200 the same
+        `event_id` was already recorded (nothing new); 409 the booking cannot take that step.
+      parameters:
+      - in: header
+        name: X-Carrier
+        schema:
+          type: string
+        description: The carrier's code, for example `mid`.
+        required: true
+      - in: header
+        name: X-Signature
+        schema:
+          type: string
+        description: Hex HMAC-SHA256, made with the carrier's secret, of the text
+          `<X-Timestamp>.<raw request body>`.
+        required: true
+      - in: header
+        name: X-Timestamp
+        schema:
+          type: integer
+        description: Unix time in seconds. Refused when more than 5 minutes from ours.
+        required: true
+      tags:
+      - carrier-updates
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CarrierUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CarrierUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CarrierUpdate'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarrierUpdateResult'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarrierUpdateResult'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: A problem with the request. An object keyed by field name;
+            each value is a list of messages, or for a contact an object keyed by
+            the contact's field names. A problem with the whole body is under `non_field_errors`.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: The signature is not valid (a missing header, an unknown carrier,
+            a wrong signature), or the timestamp is more than 5 minutes from our clock.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: No such record.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: The record's state does not allow this.
   /api/class-preview/:
     post:
       operationId: class_preview_create
@@ -1074,6 +1156,54 @@ components:
           maxLength: 200
       required:
       - reason
+    CarrierUpdate:
+      type: object
+      description: 'The body of `POST /api/carrier-updates/`: one progress update
+        from a carrier.'
+      properties:
+        event_id:
+          type: string
+          description: The carrier's own id for this update. A repeat is ignored.
+          maxLength: 100
+        booking_number:
+          type: string
+          description: Our booking number, for example BK-000123.
+        status:
+          $ref: '#/components/schemas/TrackingEventStatusEnum'
+        occurred_at:
+          type: string
+          format: date-time
+          description: When it happened, with a time zone.
+        location:
+          type: string
+          maxLength: 100
+        note:
+          type: string
+          maxLength: 200
+      required:
+      - booking_number
+      - event_id
+      - occurred_at
+      - status
+    CarrierUpdateResult:
+      type: object
+      description: The answer to an accepted (201) or repeated (200) carrier update.
+      properties:
+        booking_number:
+          type: string
+        event_id:
+          type: string
+        status:
+          $ref: '#/components/schemas/TrackingEventStatusEnum'
+        duplicate:
+          type: boolean
+          description: True when this event_id was already recorded; nothing new was
+            recorded.
+      required:
+      - booking_number
+      - duplicate
+      - event_id
+      - status
     ClassPreview:
       type: object
       description: |-

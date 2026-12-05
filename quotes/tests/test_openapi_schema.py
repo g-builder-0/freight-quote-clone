@@ -46,6 +46,7 @@ REGISTER = "/api/auth/register/"
 LOGIN = "/api/auth/login/"
 LOGOUT = "/api/auth/logout/"
 ME = "/api/auth/me/"
+CARRIER = "/api/carrier-updates/"
 
 EXPECTED_OPERATIONS = {
     ("GET", "/api/quote-requests/"),
@@ -68,6 +69,7 @@ EXPECTED_OPERATIONS = {
     ("POST", LOGIN),
     ("POST", LOGOUT),
     ("GET", ME),
+    ("POST", CARRIER),
 }
 # The operations anyone can call without signing in; every other operation lists a 401.
 OPEN_OPERATIONS = {
@@ -77,7 +79,10 @@ OPEN_OPERATIONS = {
     ("POST", REGISTER),
     ("POST", LOGIN),
     ("POST", LOGOUT),
+    ("POST", CARRIER),
 }
+# Open to everyone, but it still lists a 401 for a missing or wrong signature (Slice 10).
+SIGNED_BY_CARRIER = ("POST", CARRIER)
 
 _CACHE = {}
 
@@ -169,11 +174,11 @@ class Slice4EventsSchemaTests(SignedInAPITestCase):
 
 
 class Case2OperationsTests(SignedInAPITestCase):
-    def test_exactly_these_20_operations_and_not_the_schema_endpoint(self):
+    def test_exactly_these_21_operations_and_not_the_schema_endpoint(self):
         paths = get_schema(self)["paths"]
         found = {(m.upper(), p) for p, item in paths.items() for m in METHODS if m in item}
         self.assertEqual(found, EXPECTED_OPERATIONS)
-        self.assertEqual(len(found), 20)
+        self.assertEqual(len(found), 21)
         self.assertNotIn(SCHEMA_URL, paths)
 
 
@@ -442,7 +447,8 @@ class Case7SuccessCodesTests(BookingApiBase):
         record("POST", LOGOUT, visitor.post(LOGOUT))
         record("POST", LOGIN, visitor.post(LOGIN, sign_up, format="json"))
 
-        self.assertEqual(set(statuses), EXPECTED_OPERATIONS)
+        # The carrier operation has two success codes (201 and a repeat's 200): see Slice10.
+        self.assertEqual(set(statuses), EXPECTED_OPERATIONS - {SIGNED_BY_CARRIER})
         for (method, path), status in statuses.items():
             with self.subTest(operation=f"{method} {path}"):
                 self.assertEqual(success_codes(schema, method, path), [str(status)])
@@ -524,7 +530,10 @@ class Slice8SignInSchemaTests(SignedInAPITestCase):
         for method, path in EXPECTED_OPERATIONS:
             listed = "401" in paths[path][method.lower()]["responses"]
             with self.subTest(operation=f"{method} {path}"):
-                self.assertEqual(listed, (method, path) not in OPEN_OPERATIONS)
+                self.assertEqual(
+                    listed,
+                    (method, path) not in OPEN_OPERATIONS or (method, path) == SIGNED_BY_CARRIER,
+                )
 
     def test_signed_out_each_listed_401_really_happens_and_the_open_ones_do_not_give_it(self):
         paths = get_schema(self)["paths"]
@@ -600,3 +609,35 @@ class Slice9BookingListSchemaTests(SignedInAPITestCase):
         bad = self.client.get(BOOKINGS, {"status": "lost"})
         self.assertEqual(bad.status_code, 400)
         self.assertIn("400", operation(schema, "GET", BOOKINGS)["responses"])
+
+
+class Slice10CarrierUpdateSchemaTests(SignedInAPITestCase):
+    """Case 12: the schema describes the carrier endpoint, and what it says is what happens."""
+
+    def test_the_operation_has_the_three_headers_no_security_and_its_answers(self):
+        schema = get_schema(self)
+        op = operation(schema, "POST", CARRIER)
+        headers = {p["name"]: p for p in op["parameters"] if p["in"] == "header"}
+        self.assertEqual(set(headers), {"X-Carrier", "X-Timestamp", "X-Signature"})
+        self.assertTrue(all(p["required"] for p in headers.values()))
+        self.assertIn(op.get("security"), (None, [], [{}]))
+        self.assertEqual(sorted(op["responses"]), ["200", "201", "400", "401", "404", "409"])
+
+    def test_the_body_and_the_answer(self):
+        schema = get_schema(self)
+        body = request_body(schema, "POST", CARRIER)
+        self.assertEqual(
+            set(body["properties"]),
+            {"event_id", "booking_number", "status", "occurred_at", "location", "note"},
+        )
+        self.assertEqual(
+            set(body["required"]), {"event_id", "booking_number", "status", "occurred_at"}
+        )
+        self.assertEqual(body["properties"]["event_id"]["maxLength"], 100)
+        self.assertEqual(body["properties"]["location"]["maxLength"], 100)
+        self.assertEqual(body["properties"]["note"]["maxLength"], 200)
+        for code in (200, 201):
+            shape = response_body(schema, "POST", CARRIER, code)
+            self.assertEqual(
+                set(shape["properties"]), {"booking_number", "event_id", "status", "duplicate"}
+            )

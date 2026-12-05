@@ -149,11 +149,12 @@ def record_event(
     location: str = "",
     note: str = "",
     recorded_by=None,
+    external_id: str = "",
 ) -> TrackingEvent:
     """Record that `booking` reached `new_status` and change its status, in one transaction.
 
-    Every way of recording an event (the admin screen, the advance_booking command, and any
-    future endpoint) calls this one function, so the rules live in one place. Raises ValueError
+    Every way of recording an event (the admin screen, the advance_booking command, and the
+    carrier endpoint) calls this one function, so the rules live in one place. Raises ValueError
     for a status that is not a tracking status or text that is too long (a caller mistake), and
     `BookingConflict` when the booking's current status does not allow the change.
     """
@@ -174,6 +175,7 @@ def record_event(
             recorded_at=now,
             source=source,
             recorded_by=recorded_by,
+            external_id=external_id,
         )
         current.mark_status(new_status)
     booking.status = new_status

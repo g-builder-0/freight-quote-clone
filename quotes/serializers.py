@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 from decimal import ROUND_HALF_UP
 
 from django.db import transaction
@@ -8,6 +8,7 @@ from rest_framework import serializers
 
 from . import pickup
 from .models import (
+    TRACKING_STATUSES,
     Booking,
     HandlingUnit,
     Quote,
@@ -362,3 +363,47 @@ class BookingSerializer(serializers.ModelSerializer):
             "phone": booking.receiver_phone,
             "email": booking.receiver_email,
         }
+
+
+class ZonedDateTimeField(serializers.DateTimeField):
+    """A date and time that must say its time zone (a time without one is ambiguous in freight,
+    where the two ends of a shipment are often in different zones)."""
+
+    default_error_messages = {
+        "no_zone": "Include a time zone, for example 2026-12-05T14:30:00Z.",
+    }
+
+    def enforce_timezone(self, value):
+        if timezone.is_naive(value):
+            self.fail("no_zone")
+        return value
+
+
+class CarrierUpdateSerializer(serializers.Serializer):
+    """The body of `POST /api/carrier-updates/`: one progress update from a carrier."""
+
+    event_id = serializers.CharField(
+        max_length=100, help_text="The carrier's own id for this update. A repeat is ignored."
+    )
+    booking_number = serializers.CharField(help_text="Our booking number, for example BK-000123.")
+    status = serializers.ChoiceField(choices=TRACKING_STATUSES)
+    occurred_at = ZonedDateTimeField(help_text="When it happened, with a time zone.")
+    location = serializers.CharField(max_length=100, required=False, allow_blank=True)
+    note = serializers.CharField(max_length=200, required=False, allow_blank=True)
+
+    def validate_occurred_at(self, value):
+        limit = self.context["now"] + timedelta(minutes=5)
+        if value > limit:
+            raise serializers.ValidationError("The time cannot be in the future.")
+        return value
+
+
+class CarrierUpdateResultSerializer(serializers.Serializer):
+    """The answer to an accepted (201) or repeated (200) carrier update."""
+
+    booking_number = serializers.CharField()
+    event_id = serializers.CharField()
+    status = serializers.ChoiceField(choices=TRACKING_STATUSES)
+    duplicate = serializers.BooleanField(
+        help_text="True when this event_id was already recorded; nothing new was recorded."
+    )

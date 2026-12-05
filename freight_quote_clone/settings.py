@@ -9,6 +9,8 @@ from pathlib import Path
 
 from decouple import Csv, config
 
+from quotes.carrier_webhooks import parse_secrets
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # No default on purpose: a missing SECRET_KEY should fail loudly, not fall back to a shared key.
@@ -137,6 +139,8 @@ SPECTACULAR_SETTINGS = {
         "LocationTypeEnum": "quotes.models.LocationType",
         # The booking's `status` field and the list's `?status=` filter share one list of values.
         "BookingStatusEnum": "quotes.models.BookingStatus",
+        # Slice 10: tracking events and carrier updates share the three tracking statuses.
+        "TrackingEventStatusEnum": "quotes.models.TRACKING_STATUSES",
     },
     # Slice 8: list the 401 answer on every operation that needs a sign-in.
     "POSTPROCESSING_HOOKS": [
@@ -144,3 +148,9 @@ SPECTACULAR_SETTINGS = {
         "quotes.schema_extensions.add_not_signed_in_response",
     ],
 }
+
+# Slice 10: carriers report progress to POST /api/carrier-updates/, signed with a secret each.
+# Format: `mid=secret1,fast=secret2`. Empty (the default) means every request is refused.
+CARRIER_WEBHOOK_SECRETS = parse_secrets(config("CARRIER_WEBHOOK_SECRETS", default=""))
+# How far a request's timestamp may be from our clock, in seconds, before it is refused.
+CARRIER_WEBHOOK_TOLERANCE_SECONDS = 300

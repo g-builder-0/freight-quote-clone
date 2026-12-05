@@ -168,7 +168,8 @@ export interface paths {
         };
         /**
          * @description The booking's tracking events, oldest first. Read-only: events are recorded by staff
-         *     (admin screen or the advance_booking command), never through the API.
+         *     (admin screen or the advance_booking command) or by a carrier's signed update, never by
+         *     the shipper.
          */
         get: operations["bookings_events_retrieve"];
         put?: never;
@@ -190,6 +191,26 @@ export interface paths {
         get: operations["bookings_labels_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/carrier-updates/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Record one progress update from a carrier. Responses: 201 recorded; 200 the same
+         *     `event_id` was already recorded (nothing new); 409 the booking cannot take that step.
+         */
+        post: operations["carrier_updates_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -501,6 +522,29 @@ export interface components {
         /** @description The body of `POST /api/bookings/{id}/cancel/`. */
         CancelBody: {
             reason: string;
+        };
+        /** @description The body of `POST /api/carrier-updates/`: one progress update from a carrier. */
+        CarrierUpdate: {
+            /** @description The carrier's own id for this update. A repeat is ignored. */
+            event_id: string;
+            /** @description Our booking number, for example BK-000123. */
+            booking_number: string;
+            status: components["schemas"]["TrackingEventStatusEnum"];
+            /**
+             * Format: date-time
+             * @description When it happened, with a time zone.
+             */
+            occurred_at: string;
+            location?: string;
+            note?: string;
+        };
+        /** @description The answer to an accepted (201) or repeated (200) carrier update. */
+        CarrierUpdateResult: {
+            booking_number: string;
+            event_id: string;
+            status: components["schemas"]["TrackingEventStatusEnum"];
+            /** @description True when this event_id was already recorded; nothing new was recorded. */
+            duplicate: boolean;
         };
         /**
          * @description Input for `POST /api/class-preview/`: one unit's weight and dimensions (Slice 5).
@@ -1179,6 +1223,84 @@ export interface operations {
                 };
             };
             /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            /** @description No such record. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            /** @description The record's state does not allow this. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+        };
+    };
+    carrier_updates_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The carrier's code, for example `mid`. */
+                "X-Carrier": string;
+                /** @description Hex HMAC-SHA256, made with the carrier's secret, of the text `<X-Timestamp>.<raw request body>`. */
+                "X-Signature": string;
+                /** @description Unix time in seconds. Refused when more than 5 minutes from ours. */
+                "X-Timestamp": number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarrierUpdate"];
+                "application/x-www-form-urlencoded": components["schemas"]["CarrierUpdate"];
+                "multipart/form-data": components["schemas"]["CarrierUpdate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierUpdateResult"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierUpdateResult"];
+                };
+            };
+            /** @description A problem with the request. An object keyed by field name; each value is a list of messages, or for a contact an object keyed by the contact's field names. A problem with the whole body is under `non_field_errors`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description The signature is not valid (a missing header, an unknown carrier, a wrong signature), or the timestamp is more than 5 minutes from our clock. */
             401: {
                 headers: {
                     [name: string]: unknown;

@@ -499,8 +499,9 @@ class TrackingEvent(ImmutableModel):
     """One step of a booking's journey: picked up, in transit or delivered.
 
     History, so it is created once and never changed; a correction is a new event. `source` says
-    how it was recorded ("admin" or "command" now; "api" once the API may record events) and
-    `recorded_by` is the staff account when there was one. Neither is shown by the API.
+    how it was recorded ("admin", "command" or "api", a carrier update) and `recorded_by` is the
+    staff account when there was one. Neither is shown by the API. `external_id` is the carrier's
+    own id for the update when it came through the carrier endpoint.
     """
 
     booking = models.ForeignKey(Booking, on_delete=models.PROTECT, related_name="events")
@@ -513,9 +514,19 @@ class TrackingEvent(ImmutableModel):
     recorded_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
+    # The carrier's own id for this update (Slice 10); empty for events staff recorded.
+    external_id = models.CharField(max_length=100, blank=True, default="")
 
     class Meta:
         ordering = ["id"]
+        constraints = [
+            # A carrier may retry; the same id for the same booking is recorded only once.
+            models.UniqueConstraint(
+                fields=["booking", "external_id"],
+                condition=~models.Q(external_id=""),
+                name="unique_external_id_per_booking",
+            )
+        ]
 
     def __str__(self) -> str:
         return f"{self.booking.booking_number} {self.status}"
