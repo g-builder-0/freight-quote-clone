@@ -1239,7 +1239,8 @@ button.link {
   font-size: 0.95rem;
 }
 
-.draft-notice .link-button {
+.draft-notice .link-button,
+.contacts-note .link-button {
   background: none;
   border: none;
   padding: 0;

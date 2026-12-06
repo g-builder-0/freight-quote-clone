@@ -6,7 +6,7 @@ import { readBooking } from "../api/bookingReads";
 import { loadQuote, useBookingScreen } from "../api/useBookingScreen";
 import type { Quote, SavedRequest } from "../api/useQuotesScreen";
 import { clearContactSource, contactFrom, loadContactSource } from "../booking/contactSource";
-import { contactsCopied, contactsNotCopied, mapBookingErrors } from "../booking/messages";
+import { clearContactsLabel, contactsCopied, contactsNotCopied, mapBookingErrors } from "../booking/messages";
 import { emptyBooking, type BookingValues, type ContactValues } from "../booking/types";
 import { bookingMessages, validateBooking, type BookingProblems } from "../booking/validate";
 import { TextAreaField, TextField } from "../components/Fields";
@@ -124,6 +124,7 @@ function BookingForm({
   const [sourceId] = useState(() => (email ? loadContactSource(email, new Date()) : null));
   const [copiedFrom, setCopiedFrom] = useState<string | null>(null);
   const [copyFailed, setCopyFailed] = useState(false);
+  const shipperBox = useRef<HTMLFieldSetElement>(null);
   const [values, setValues] = useState<BookingValues>(emptyBooking);
   const [problems, setProblems] = useState<BookingProblems>({});
   const [general, setGeneral] = useState<string | null>(null);
@@ -173,6 +174,20 @@ function BookingForm({
     });
   }
 
+  // "Clear contacts" (D-035): the six contact fields, their messages, the note and the pointer
+  // go; what was typed under Special instructions stays. The cursor goes to the first field.
+  function clearContacts() {
+    setValues((v) => ({ ...v, shipper: emptyBooking().shipper, receiver: emptyBooking().receiver }));
+    setProblems((current) =>
+      Object.fromEntries(
+        Object.entries(current).filter(([key]) => !/^(shipper|receiver)\./.test(key)),
+      ),
+    );
+    setCopiedFrom(null);
+    if (email) clearContactSource(email);
+    shipperBox.current?.querySelector("input")?.focus();
+  }
+
   function setContact(side: "shipper" | "receiver", field: keyof ContactValues, value: string) {
     setValues((v) => ({ ...v, [side]: { ...v[side], [field]: value } }));
     clearProblem(`${side}.${field}`);
@@ -218,7 +233,7 @@ function BookingForm({
   }
 
   const contact = (side: "shipper" | "receiver", legend: string) => (
-    <fieldset>
+    <fieldset ref={side === "shipper" ? shipperBox : undefined}>
       <legend>{legend}</legend>
       <TextField
         label="Name"
@@ -252,8 +267,11 @@ function BookingForm({
         </p>
       )}
       {copiedFrom && (
-        <p role="status" className="notice">
-          {contactsCopied(copiedFrom)}
+        <p role="status" className="notice contacts-note">
+          {contactsCopied(copiedFrom)}{" "}
+          <button type="button" className="link-button" onClick={clearContacts}>
+            {clearContactsLabel}
+          </button>
         </p>
       )}
       {copyFailed && (
