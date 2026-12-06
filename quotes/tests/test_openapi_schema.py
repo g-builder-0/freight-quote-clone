@@ -588,6 +588,7 @@ class Slice9BookingListSchemaTests(SignedInAPITestCase):
                 "carrier",
                 "confirmation_total",
                 "booked_at",
+                "quote_request",  # Slice 11
                 "pickup_date",
                 "origin",
                 "destination",

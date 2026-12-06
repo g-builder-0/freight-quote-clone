@@ -24,6 +24,7 @@ function row(id: number, overrides: Record<string, unknown> = {}) {
     carrier: { code: "mid", name: "Mid-Range Freight" },
     confirmation_total: "384.00",
     booked_at: "2026-11-25T15:30:00Z",
+    quote_request: id + 100,
     pickup_date: "2026-11-30",
     origin: { city: "Allen", state: "TX" },
     destination: { city: "Dallas", state: "TX" },

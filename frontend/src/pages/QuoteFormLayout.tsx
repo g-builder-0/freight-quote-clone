@@ -1,17 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Outlet, useNavigate } from "react-router";
+import { Outlet, useLocation, useNavigate } from "react-router";
 import Skeleton from "../components/Skeleton";
 import { createQuoteRequest, createQuotes } from "../api/createQuotes";
 import type { SavedRequest } from "../api/useQuotesScreen";
 import { useLimits, type Limits } from "../api/useLimits";
 import { generalMessages, mapApiErrors } from "../form/messages";
 import { emptyForm, emptyItem, type FormValues, type Item } from "../form/types";
+import { clearDraft, loadDraft, saveDraft } from "../form/draft";
 import { formFromRequest } from "../form/refill";
+import { copiedFrom } from "../shipments/messages";
+import { useAccount } from "../account/useAccount";
 import { validatePage2, type Problems } from "../form/validate";
 import { Context, type Phase } from "./formContext";
 
 // Holds everything the shipper has typed for both pages, so Back and the browser's back button
-// keep it. A reload starts again from empty (see the spec: question 2).
+// keep it. A copy is also kept in the browser (form/draft.ts), so a reload, a closed tab or a lost
+// connection does not lose it (Slice 11).
 export default function QuoteFormLayout() {
   const limitsState = useLimits();
   if (limitsState.status === "loading") return <Skeleton message="Loading…" variant="panel" />;
@@ -21,20 +25,40 @@ export default function QuoteFormLayout() {
 
 function FormState({ limits }: { limits: Limits }) {
   const navigate = useNavigate();
-  const [values, setValues] = useState<FormValues>(emptyForm);
+  const location = useLocation();
+  const { state: account } = useAccount();
+  const email = account.status === "signedIn" ? account.email : null;
+  // "Book again" sends the shipper here with the booking number; a reload brings it back from the
+  // draft instead (the navigation state is removed below).
+  const copied = (location.state as { copiedFrom?: string } | null)?.copiedFrom ?? null;
+  // Read once, when the form opens: what the browser kept from before.
+  const [draft] = useState(() => (email ? loadDraft(email, new Date()) : null));
+  const [values, setValues] = useState<FormValues>(() => draft?.values ?? emptyForm());
   const [problems, setProblemsState] = useState<Problems>({});
-  const [page1Done, setPage1Done] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [page1Done, setPage1Done] = useState(draft?.page1Done ?? false);
+  const [restored, setRestored] = useState(draft !== null && copied === null);
+  const [notice, setNotice] = useState<string | null>(copied ? copiedFrom(copied) : null);
   const [general, setGeneral] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
-  const nextKey = useRef(2);
+  const nextKey = useRef(draft ? draft.values.items.length + 1 : 2);
   const busy = useRef(false); // one click sends one request, even if the button is clicked twice
   const savedRequestId = useRef<number | null>(null);
-  const touched = useRef(false); // the form holds typed or refilled values
+  const touched = useRef(draft !== null); // the form holds typed, refilled or restored values
   const latest = useRef(values);
   useEffect(() => {
     latest.current = values;
   });
+
+  // Keep a copy in the browser after every change (nothing is written until something was typed).
+  useEffect(() => {
+    if (email && touched.current) saveDraft(email, { values, page1Done }, new Date());
+  }, [email, values, page1Done]);
+
+  // The "copied from" note is shown once: remove it from the history entry, so a reload shows the
+  // kept-draft note instead.
+  useEffect(() => {
+    if (copied) navigate(location.pathname, { replace: true, state: null });
+  }, [copied, location.pathname, navigate]);
 
   const setProblem = useCallback((key: string, message: string | null) => {
     setProblemsState((current) => {
@@ -80,6 +104,8 @@ function FormState({ limits }: { limits: Limits }) {
   );
 
   const startBlank = useCallback(() => {
+    if (email) clearDraft(email);
+    setRestored(false);
     savedRequestId.current = null;
     touched.current = false;
     nextKey.current = 2;
@@ -88,7 +114,7 @@ function FormState({ limits }: { limits: Limits }) {
     setGeneral(null);
     setNotice(null);
     setPage1Done(false);
-  }, []);
+  }, [email]);
 
   function showServerErrors(body: unknown, goTo: "stay" | "auto") {
     const mapped = mapApiErrors(body, latest.current, limits);
@@ -128,6 +154,8 @@ function FormState({ limits }: { limits: Limits }) {
     }
     // These quotes now belong to the saved request; pressing "Get quotes" again makes a new one.
     savedRequestId.current = null;
+    if (email) clearDraft(email); // the request is saved now; what is typed is no longer a draft
+    setRestored(false);
     setPhase("idle");
     navigate(`/requests/${id}/quotes`);
   }
@@ -160,6 +188,7 @@ function FormState({ limits }: { limits: Limits }) {
         setPage1Done,
         notice,
         setNotice,
+        restored,
         general,
         phase,
         submit,

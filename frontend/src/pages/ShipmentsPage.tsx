@@ -1,4 +1,7 @@
-import { Link, useSearchParams } from "react-router";
+import { useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { useAccount } from "../account/useAccount";
+import { copyShipmentToDraft } from "../api/bookAgain";
 import { isStatus, STATUSES, useShipments, type Shipment, type Status } from "../api/shipmentReads";
 import Skeleton from "../components/Skeleton";
 import { statusLabel } from "../confirmation/format";
@@ -24,6 +27,25 @@ export default function ShipmentsPage() {
   const statusParam = params.get("status");
   const status: Status | null = isStatus(statusParam) ? statusParam : null;
   const { state, retry } = useShipments(page, status);
+  const navigate = useNavigate();
+  const { state: account } = useAccount();
+  const [copying, setCopying] = useState<number | null>(null); // the booking being copied
+  const [copyMessage, setCopyMessage] = useState<string | null>(null);
+
+  // "Book again": keep that shipment's request as the form's draft, then open the form. The
+  // buttons are disabled while one is working, so one press makes one request.
+  async function bookAgain(shipment: Shipment) {
+    if (account.status !== "signedIn") return;
+    setCopying(shipment.id);
+    setCopyMessage(null);
+    const result = await copyShipmentToDraft(account.email, shipment.quote_request);
+    setCopying(null);
+    if (result === "copied") navigate("/", { state: { copiedFrom: shipment.booking_number } });
+    else
+      setCopyMessage(
+        result === "notFound" ? shipmentMessages.copyNotFound : shipmentMessages.copyFailed,
+      );
+  }
 
   // The address is the single place the page and the status live, so a reload or a shared link
   // shows the same list. Page 1 and "All" are left out of it.
@@ -92,9 +114,20 @@ export default function ShipmentsPage() {
       {state.status === "ready" && state.data.results.length > 0 && (
         <>
           <p className="shipments-count">{shipmentCount(state.data.count)}</p>
+          {copyMessage && (
+            <p role="alert" className="field-error">
+              {copyMessage}
+            </p>
+          )}
           <ul className="shipment-list">
             {state.data.results.map((shipment) => (
-              <ShipmentRow key={shipment.id} shipment={shipment} />
+              <ShipmentRow
+                key={shipment.id}
+                shipment={shipment}
+                busy={copying !== null}
+                copying={copying === shipment.id}
+                onBookAgain={() => bookAgain(shipment)}
+              />
             ))}
           </ul>
           <nav className="shipments-pages" aria-label="Pages">
@@ -122,9 +155,19 @@ export default function ShipmentsPage() {
   );
 }
 
-function ShipmentRow({ shipment }: { shipment: Shipment }) {
+function ShipmentRow({
+  shipment,
+  busy,
+  copying,
+  onBookAgain,
+}: {
+  shipment: Shipment;
+  busy: boolean;
+  copying: boolean;
+  onBookAgain: () => void;
+}) {
   return (
-    <li>
+    <li className="shipment-item">
       <Link to={`/bookings/${shipment.id}`} className="shipment-row">
         <span className="shipment-number">{shipment.booking_number}</span>
         <span className={`shipment-status status-${shipment.status}`}>
@@ -141,6 +184,15 @@ function ShipmentRow({ shipment }: { shipment: Shipment }) {
         </span>
         <span className="shipment-total">{money(shipment.confirmation_total)}</span>
       </Link>
+      <button
+        type="button"
+        className="secondary book-again"
+        aria-label={`Book again: ${shipment.booking_number}`}
+        disabled={busy}
+        onClick={onBookAgain}
+      >
+        {copying ? "Copying…" : "Book again"}
+      </button>
     </li>
   );
 }

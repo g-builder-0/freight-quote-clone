@@ -19,6 +19,7 @@ export type FormContext = {
   setPage1Done: (done: boolean) => void;
   notice: string | null;
   setNotice: (text: string | null) => void;
+  restored: boolean; // the form was filled in from a draft kept in the browser (Slice 11)
   general: string | null;
   phase: Phase;
   submit: () => void;

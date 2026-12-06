@@ -1125,6 +1125,11 @@ components:
           type: string
           format: date-time
           readOnly: true
+        quote_request:
+          type: integer
+          readOnly: true
+          description: The id of the quote request this booking came from (for 'Book
+            again').
         pickup_date:
           type: string
           format: date
@@ -1146,6 +1151,7 @@ components:
       - id
       - origin
       - pickup_date
+      - quote_request
       - status
     CancelBody:
       type: object

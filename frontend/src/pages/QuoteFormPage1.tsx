@@ -7,16 +7,19 @@ import { STATES } from "../form/states";
 import { LOCATION_TYPES, type Address } from "../form/types";
 import { validatePage1 } from "../form/validate";
 import Hero from "../components/Hero";
+import DraftNotice from "./DraftNotice";
 import { useForm } from "./formContext";
 
 // Opening or reloading /items with nothing typed lands here, with a plain message saying why.
+// When the browser kept a draft whose first page is not finished, the first page opens with what
+// was typed and a note to check it, instead of saying the details were lost.
 export function LostDetails() {
-  const { setNotice } = useForm();
+  const { setNotice, restored } = useForm();
   const navigate = useNavigate();
   useEffect(() => {
-    setNotice(generalMessages.lostDetails);
+    setNotice(restored ? generalMessages.draftCheck : generalMessages.lostDetails);
     navigate("/", { replace: true });
-  }, [setNotice, navigate]);
+  }, [setNotice, navigate, restored]);
   return null;
 }
 
@@ -128,6 +131,7 @@ export default function QuoteFormPage1() {
         }}
       >
         <h1>Where is your freight going?</h1>
+        <DraftNotice />
         {f.notice && (
           <p role="status" className="notice">
             {f.notice}

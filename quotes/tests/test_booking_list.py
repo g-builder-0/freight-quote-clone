@@ -23,6 +23,7 @@ SUMMARY_FIELDS = {
     "carrier",
     "confirmation_total",
     "booked_at",
+    "quote_request",
     "pickup_date",
     "origin",
     "destination",
@@ -96,6 +97,7 @@ class BookingListTests(SignedInAPITestCase):
         self.assertEqual(row["status"], "booked")
         self.assertEqual(row["carrier"], {"code": quote.carrier_code, "name": quote.carrier_name})
         self.assertEqual(Decimal(row["confirmation_total"]), quote.total)
+        self.assertEqual(row["quote_request"], quote.quote_request_id)  # Slice 11, case 13
         self.assertEqual(row["pickup_date"], "2026-11-30")
         self.assertEqual(row["origin"], {"city": "Allen", "state": "TX"})
         self.assertEqual(row["destination"], {"city": "Dallas", "state": "TX"})

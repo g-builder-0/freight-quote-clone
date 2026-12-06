@@ -12,5 +12,7 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
+    // Slice 11: the form draft lives in local storage, so every test starts with it empty.
+    setupFiles: ["./src/test/setup.ts"],
   },
 });

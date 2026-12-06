@@ -1224,6 +1224,31 @@ button.link {
   gap: var(--row-padding);
 }
 
+/* Slice 11: a row is the link to the booking plus a separate Book again button under it. */
+.shipment-item {
+  display: grid;
+  gap: 6px;
+  justify-items: end;
+}
+
+.shipment-item .shipment-row {
+  justify-self: stretch;
+}
+
+.book-again {
+  font-size: 0.95rem;
+}
+
+.draft-notice .link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--blue);
+  text-decoration: underline;
+  font: inherit;
+  cursor: pointer;
+}
+
 .shipment-row {
   display: grid;
   grid-template-columns: 1fr auto;

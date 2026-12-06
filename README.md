@@ -14,7 +14,7 @@ Details, rules and worked examples are in the slice specs in `docs/slices/`.
 | `GET /api/quote-requests/{id}/quotes/` | Every quote made for the request. |
 | `GET /api/quotes/{id}/` | One quote with its line items. |
 | `POST /api/quotes/{id}/bookings/` | Book a quote (shipper and receiver contacts, optional instructions). |
-| `GET /api/bookings/` | Your bookings, newest first (paginated, 20 to a page), as short summaries; filter with `?status=booked` (or `picked_up`, `in_transit`, `delivered`, `cancelled`). |
+| `GET /api/bookings/` | Your bookings, newest first (paginated, 20 to a page), as short summaries (each names the quote request it came from, for "Book again"); filter with `?status=booked` (or `picked_up`, `in_transit`, `delivered`, `cancelled`). |
 | `GET /api/bookings/{id}/` | One booking, with its tracking events. |
 | `GET /api/bookings/{id}/bill-of-lading/` | The bill of lading snapshot. |
 | `GET /api/bookings/{id}/labels/` | Pallet labels, one per unit (409 if cancelled). |
@@ -25,6 +25,15 @@ Details, rules and worked examples are in the slice specs in `docs/slices/`.
 | `GET /api/limits/` | The size, weight and text-length limits the API enforces, for counters and messages. |
 | `POST /api/price-preview/` | One estimated price per carrier, with its line items and transit days, for a shipment; saves nothing. |
 | `GET /api/schema/` | The OpenAPI description of this API (YAML by default, JSON with `?format=json`). |
+
+## Keeping your quote form, and booking again (Slice 11)
+What a shipper types into the quote form is also kept in their own browser (local storage, under their account), so a reload, a closed tab or a lost connection does not lose it. Nothing about it is sent to the server until they press Get quotes. Spec: `docs/slices/slice_11_keep_draft_and_book_again.md`.
+
+- The draft is kept for 7 days. A pickup date that has passed is blanked and the rest is kept. A note on the form says it was kept, with a **Start over** button that blanks the form and removes the draft.
+- It is removed by Start over, by **Sign out** (so the next person on a shared computer sees nothing) and when quotes have been created from it. If the session simply expires, it is kept for when they sign back in.
+- What is read back is checked field by field and ignored if anything is wrong, so a damaged or old draft never stops the form opening.
+- On **My shipments**, **Book again** on a row copies that shipment's route, location types, liftgate and appointment choices and items into the form with the pickup date left blank. It does not copy contacts or instructions, and it replaces a draft being typed.
+- Limits: the draft is per browser (not shared between devices), and two open tabs do not sync (the last one to type wins). Screenshots: [draft kept](docs/screenshots/slice11_1_draft_restored_desktop.png), [Book again](docs/screenshots/slice11_2_book_again_desktop.png), [connection lost, details still there](docs/screenshots/slice11_3_connection_lost_desktop.png) and [phone width](docs/screenshots/slice11_4_shipments_phone.png).
 
 ## Carrier tracking updates (Slice 10)
 `POST /api/carrier-updates/` lets a carrier's system move a booking along without staff. It needs no sign-in; the signature is the only gate. Spec: `docs/slices/slice_10_carrier_updates.md`.
@@ -98,4 +107,5 @@ Other commands, run in `frontend/`:
 - Bookings: the bill of lading has no payment terms and no PDF form; a booking cannot be edited (only cancelled, and only while `booked`); no reweigh adjustment. Tracking events (Slice 4) are recorded by staff in the Django admin screen ("Tracking events") or with `python manage.py advance_booking BK-000001 picked_up --location "Dallas, TX"`; a carrier's signed update (Slice 10) records them too. The shipper's API only lists them.
 - Accounts (Slice 8): no email verification and no password reset; no limit on wrong passwords; an account cannot be edited or deleted; the sign-in is a session cookie, so the front end and the API must be served from one address (true in development through Vite, and for a normal deployment behind one host). Records that existed before accounts belong to an inactive `legacy@example.invalid` account, so no one can see them. Tracking events are recorded by staff or by a carrier's signed update (see above), never by the shipper.
 - A signed-in shipper sees only their own quote requests, quotes and bookings; another account's record answers 404, the same as a record that does not exist.
+- Quote form drafts and Book again (Slice 11): the draft is not shared between devices or tabs, there is one draft per account, and Book again does not copy contacts, instructions or the carrier chosen.
 - Carrier updates (Slice 10): the message is our own JSON with our own status names, not any real carrier's format; the booking is named by our booking number; secrets are read once at start-up (no rotation without a restart, one secret per carrier at a time); there is no rate limit and no stored log of messages received, only the events that were accepted; a carrier cannot report a cancellation or a status other than the three tracking statuses; and the shipper's screens do not refresh themselves (a reload shows the new status).

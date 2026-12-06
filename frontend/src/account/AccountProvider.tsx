@@ -7,6 +7,7 @@ import {
   type SignInResult,
 } from "../api/accountCalls";
 import { onSignedOut } from "../api/client";
+import { clearDraft } from "../form/draft";
 import { AccountContext, type Account, type AccountState } from "./AccountContext";
 
 // Knows who is signed in. Asks once when the app opens (and again on `retry`), and hears from
@@ -43,7 +44,11 @@ export default function AccountProvider({ children }: { children: ReactNode }) {
         afterSignIn(await createAccountCall(email, password)),
       signOut: async () => {
         const done = await signOutCall();
-        if (done) setState({ status: "signedOut", byChoice: true });
+        if (done) {
+          // Leaving on purpose: the next person on this computer must not see what was typed.
+          if (state.status === "signedIn") clearDraft(state.email);
+          setState({ status: "signedOut", byChoice: true });
+        }
         return done;
       },
       retry: () => {

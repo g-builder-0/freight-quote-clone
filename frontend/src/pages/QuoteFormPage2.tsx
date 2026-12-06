@@ -7,6 +7,7 @@ import { generalMessages } from "../form/messages";
 import { FREIGHT_CLASSES, UNIT_TYPES, type FormValues, type Item, type UnitType } from "../form/types";
 import { priceUnit, sizeOf, validateItem } from "../form/validate";
 import type { Limits } from "../api/useLimits";
+import DraftNotice from "./DraftNotice";
 import { LostDetails } from "./QuoteFormPage1";
 import { useForm } from "./formContext";
 import { ZIP_PATTERN } from "../form/postal";
@@ -215,6 +216,7 @@ export default function QuoteFormPage2() {
     >
       <div className="panel">
         <h1>What are you shipping?</h1>
+        <DraftNotice />
         {f.values.items.map((item, index) => (
           <ItemBlock key={item.key} item={item} index={index} />
         ))}

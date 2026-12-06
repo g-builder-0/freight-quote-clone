@@ -33,6 +33,9 @@ export function dimensionMessage(
 }
 
 export const generalMessages = {
+  draftKept: "We kept the details you were typing.",
+  draftCheck: "Check the details on this page, then press Next.",
+  startOver: "Start over",
   lostDetails: "Your details were lost when the page reloaded. Please fill in the form again.",
   createFailed: "We could not send your request right now. Please try again.",
   quotesFailed: "We could not get your quotes right now. Please try again.",

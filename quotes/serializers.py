@@ -280,6 +280,11 @@ class BookingSummarySerializer(serializers.ModelSerializer):
     confirmation_total = serializers.DecimalField(
         source="quote.total", max_digits=10, decimal_places=2, read_only=True
     )
+    quote_request = serializers.IntegerField(
+        source="quote.quote_request_id",
+        read_only=True,
+        help_text="The id of the quote request this booking came from (for 'Book again').",
+    )
     pickup_date = serializers.DateField(source="quote.quote_request.pickup_date", read_only=True)
     origin = serializers.SerializerMethodField()
     destination = serializers.SerializerMethodField()
@@ -293,6 +298,7 @@ class BookingSummarySerializer(serializers.ModelSerializer):
             "carrier",
             "confirmation_total",
             "booked_at",
+            "quote_request",
             "pickup_date",
             "origin",
             "destination",

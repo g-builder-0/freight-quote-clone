@@ -514,6 +514,8 @@ export interface components {
             readonly confirmation_total: string;
             /** Format: date-time */
             readonly booked_at: string;
+            /** @description The id of the quote request this booking came from (for 'Book again'). */
+            readonly quote_request: number;
             /** Format: date */
             readonly pickup_date: string;
             readonly origin: components["schemas"]["BookingPlace"];
