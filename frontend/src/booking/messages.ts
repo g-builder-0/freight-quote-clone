@@ -41,3 +41,9 @@ export function mapBookingErrors(body: unknown): MappedBookingErrors {
   }
   return out;
 }
+
+// Shown above the contact fields of a repeat booking (Slice 12).
+export const contactsCopied = (bookingNumber: string) =>
+  `Contacts copied from ${bookingNumber}. Check them before you book.`;
+export const contactsNotCopied =
+  "We could not copy the contacts from your earlier shipment. Enter them below.";

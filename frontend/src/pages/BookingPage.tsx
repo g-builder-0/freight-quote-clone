@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router";
+import { useAccount } from "../account/useAccount";
 import { bookQuote } from "../api/bookQuote";
+import { readBooking } from "../api/bookingReads";
 import { loadQuote, useBookingScreen } from "../api/useBookingScreen";
 import type { Quote, SavedRequest } from "../api/useQuotesScreen";
-import { mapBookingErrors } from "../booking/messages";
+import { clearContactSource, contactFrom, loadContactSource } from "../booking/contactSource";
+import { contactsCopied, contactsNotCopied, mapBookingErrors } from "../booking/messages";
 import { emptyBooking, type BookingValues, type ContactValues } from "../booking/types";
 import { bookingMessages, validateBooking, type BookingProblems } from "../booking/validate";
 import { TextAreaField, TextField } from "../components/Fields";
@@ -115,6 +118,12 @@ function BookingForm({
 }) {
   const navigate = useNavigate();
   const { limits } = useForm();
+  const { state: account } = useAccount();
+  const email = account.status === "signedIn" ? account.email : null;
+  // "Book again" left a pointer to the booking whose contacts to copy (D-031); read once, here.
+  const [sourceId] = useState(() => (email ? loadContactSource(email, new Date()) : null));
+  const [copiedFrom, setCopiedFrom] = useState<string | null>(null);
+  const [copyFailed, setCopyFailed] = useState(false);
   const [values, setValues] = useState<BookingValues>(emptyBooking);
   const [problems, setProblems] = useState<BookingProblems>({});
   const [general, setGeneral] = useState<string | null>(null);
@@ -125,6 +134,33 @@ function BookingForm({
   useEffect(() => {
     latest.current = values;
   });
+
+  // Copy that booking's contacts, read from the server (D-032), unless the shipper has already
+  // typed something: what they typed is never replaced (D-033). Instructions are never copied.
+  useEffect(() => {
+    if (email === null || sourceId === null) return;
+    let cancelled = false;
+    readBooking(sourceId).then((read) => {
+      if (cancelled) return;
+      if (read.kind === "ok") {
+        const now = latest.current;
+        const empty = [now.shipper, now.receiver].every((c) => !c.name && !c.phone && !c.email);
+        if (!empty) return;
+        const shipper = contactFrom(read.data.shipper_contact);
+        const receiver = contactFrom(read.data.receiver_contact);
+        if (shipper && receiver) {
+          setValues((v) => ({ ...v, shipper, receiver }));
+          setCopiedFrom(read.data.booking_number);
+          return;
+        }
+      }
+      if (read.kind === "notFound") clearContactSource(email);
+      setCopyFailed(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [email, sourceId]);
 
   const max = limits.text.special_instructions_max;
 
@@ -147,6 +183,7 @@ function BookingForm({
     setConflict(null);
     const result = await bookQuote(quote.id, latest.current);
     if (result.kind === "ok") {
+      if (email) clearContactSource(email); // the repeat booking is made
       // Replace the booking screen in the history, so Back skips it.
       navigate(`/bookings/${result.id}`, { replace: true });
       return;
@@ -212,6 +249,16 @@ function BookingForm({
       {message && (
         <p role="alert" className="notice error">
           {message}
+        </p>
+      )}
+      {copiedFrom && (
+        <p role="status" className="notice">
+          {contactsCopied(copiedFrom)}
+        </p>
+      )}
+      {copyFailed && (
+        <p role="status" className="notice">
+          {contactsNotCopied}
         </p>
       )}
       {contact("shipper", "Shipper contact")}

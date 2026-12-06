@@ -6,6 +6,7 @@ import type { SavedRequest } from "../api/useQuotesScreen";
 import { useLimits, type Limits } from "../api/useLimits";
 import { generalMessages, mapApiErrors } from "../form/messages";
 import { emptyForm, emptyItem, type FormValues, type Item } from "../form/types";
+import { clearContactSource } from "../booking/contactSource";
 import { clearDraft, loadDraft, saveDraft } from "../form/draft";
 import { formFromRequest } from "../form/refill";
 import { copiedFrom } from "../shipments/messages";
@@ -104,7 +105,10 @@ function FormState({ limits }: { limits: Limits }) {
   );
 
   const startBlank = useCallback(() => {
-    if (email) clearDraft(email);
+    if (email) {
+      clearDraft(email);
+      clearContactSource(email); // nothing is being repeated any more
+    }
     setRestored(false);
     savedRequestId.current = null;
     touched.current = false;

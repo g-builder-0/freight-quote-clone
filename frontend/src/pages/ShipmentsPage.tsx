@@ -38,7 +38,7 @@ export default function ShipmentsPage() {
     if (account.status !== "signedIn") return;
     setCopying(shipment.id);
     setCopyMessage(null);
-    const result = await copyShipmentToDraft(account.email, shipment.quote_request);
+    const result = await copyShipmentToDraft(account.email, shipment.quote_request, shipment.id);
     setCopying(null);
     if (result === "copied") navigate("/", { state: { copiedFrom: shipment.booking_number } });
     else

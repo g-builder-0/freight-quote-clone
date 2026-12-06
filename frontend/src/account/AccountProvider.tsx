@@ -7,6 +7,7 @@ import {
   type SignInResult,
 } from "../api/accountCalls";
 import { onSignedOut } from "../api/client";
+import { clearContactSource } from "../booking/contactSource";
 import { clearDraft } from "../form/draft";
 import { AccountContext, type Account, type AccountState } from "./AccountContext";
 
@@ -46,7 +47,10 @@ export default function AccountProvider({ children }: { children: ReactNode }) {
         const done = await signOutCall();
         if (done) {
           // Leaving on purpose: the next person on this computer must not see what was typed.
-          if (state.status === "signedIn") clearDraft(state.email);
+          if (state.status === "signedIn") {
+            clearDraft(state.email);
+            clearContactSource(state.email);
+          }
           setState({ status: "signedOut", byChoice: true });
         }
         return done;

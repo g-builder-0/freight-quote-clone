@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { loadContactSource, saveContactSource } from "../booking/contactSource";
 import { draftKey, loadDraft, saveDraft } from "../form/draft";
 import { emptyForm } from "../form/types";
 import { json, SHIPPER } from "../test/fakeApi";
@@ -225,4 +226,58 @@ test("a failed send keeps the draft, so a lost connection loses nothing", async 
   vi.unstubAllGlobals();
   setup({ [QUOTES]: () => json({}, 500) });
   expect(await city()).toBe("Allen");
+});
+
+// Case 9 of docs/slices/slice_12_contacts_on_repeat_booking.md: the pointer to a booking whose
+// contacts will be copied follows the draft's lifecycle, except that creating quotes keeps it.
+test("creating quotes removes the draft but keeps the pointer, which the booking page needs", async () => {
+  saveContactSource(SHIPPER, 41, TODAY);
+  const { router } = setup();
+  await goToPage2();
+  await fillSampleItem();
+  fireEvent.click(screen.getByRole("button", { name: "Get quotes" }));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/requests/7/quotes"));
+  expect(localStorage.getItem(KEY)).toBeNull();
+  expect(loadContactSource(SHIPPER, TODAY)).toBe(41);
+});
+
+test("a failed send keeps the pointer", async () => {
+  saveContactSource(SHIPPER, 41, TODAY);
+  setup({ [CREATE]: () => json({}, 500) });
+  await goToPage2();
+  await fillSampleItem();
+  fireEvent.click(screen.getByRole("button", { name: "Get quotes" }));
+  await screen.findByText("We could not send your request right now. Please try again.");
+  expect(loadContactSource(SHIPPER, TODAY)).toBe(41);
+});
+
+test("Start over removes the pointer along with the draft", async () => {
+  saveContactSource(SHIPPER, 41, TODAY);
+  setup();
+  await fillPage1();
+  await reload("/");
+  fireEvent.click(await screen.findByRole("button", { name: "Start over" }));
+  await city();
+  expect(loadContactSource(SHIPPER, TODAY)).toBeNull();
+});
+
+test("Sign out removes the pointer, and another account's pointer is not touched", async () => {
+  saveContactSource(SHIPPER, 41, TODAY);
+  saveContactSource("marcus@example.com", 9, TODAY);
+  setup({ "POST /api/auth/logout/": () => json({}) });
+  await fillPage1();
+  fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+  await screen.findByRole("heading", { name: "Sign in" });
+  expect(loadContactSource(SHIPPER, TODAY)).toBeNull();
+  expect(loadContactSource("marcus@example.com", TODAY)).toBe(9);
+});
+
+test("a session that expires keeps the pointer for when they sign back in", async () => {
+  saveContactSource(SHIPPER, 41, TODAY);
+  setup({ [CREATE]: () => json({ detail: "Sign in to continue." }, 401) });
+  await goToPage2();
+  await fillSampleItem();
+  fireEvent.click(screen.getByRole("button", { name: "Get quotes" }));
+  await screen.findByRole("heading", { name: "Sign in" });
+  expect(loadContactSource(SHIPPER, TODAY)).toBe(41);
 });

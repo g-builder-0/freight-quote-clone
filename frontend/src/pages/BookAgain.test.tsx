@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, expect, test, vi } from "vitest";
 import App from "../App";
+import { contactSourceKey, loadContactSource, saveContactSource } from "../booking/contactSource";
 import { draftKey, loadDraft, saveDraft } from "../form/draft";
 import { emptyForm } from "../form/types";
 import { fakeApi, json, limitsBody, SHIPPER, type Handler } from "../test/fakeApi";
@@ -193,4 +194,38 @@ test("a copy that fails to open is cleared by the next try", async () => {
   fireEvent.click(await button("BK-000007"));
   await waitFor(() => expect(router.state.location.pathname).toBe("/"));
   expect(screen.queryByText("We could not copy that shipment. Try again.")).toBeNull();
+});
+
+// Case 1 of docs/slices/slice_12_contacts_on_repeat_booking.md
+test("Book again also keeps a pointer to that booking, and nothing about its contacts", async () => {
+  const { router } = open();
+  fireEvent.click(await button("BK-000007"));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+  expect(loadContactSource(SHIPPER, new Date())).toBe(7);
+  const stored = localStorage.getItem(contactSourceKey(SHIPPER)) ?? "";
+  expect(Object.keys(JSON.parse(stored)).sort()).toEqual(["bookingId", "savedAt", "version"]);
+});
+
+test("Book again on another shipment replaces the pointer", async () => {
+  saveContactSource(SHIPPER, 3, new Date());
+  const { router } = open();
+  fireEvent.click(await button("BK-000007"));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+  expect(loadContactSource(SHIPPER, new Date())).toBe(7);
+});
+
+test("a failed or not-found copy writes no pointer and leaves an existing one alone", async () => {
+  saveContactSource(SHIPPER, 3, new Date());
+  const { router } = open({ [REQUEST]: () => json({}, 500) });
+  fireEvent.click(await button("BK-000007"));
+  await screen.findByText("We could not copy that shipment. Try again.");
+  expect(loadContactSource(SHIPPER, new Date())).toBe(3);
+  cleanup();
+  vi.unstubAllGlobals();
+  localStorage.clear();
+  open({ [REQUEST]: () => json({ detail: "Not found." }, 404) });
+  fireEvent.click(await button("BK-000007"));
+  await screen.findByText("We could not find the original request for that shipment.");
+  expect(loadContactSource(SHIPPER, new Date())).toBeNull();
+  expect(router.state.location.pathname).toBe("/shipments");
 });

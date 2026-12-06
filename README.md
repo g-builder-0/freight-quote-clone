@@ -32,8 +32,18 @@ What a shipper types into the quote form is also kept in their own browser (loca
 - The draft is kept for 7 days. A pickup date that has passed is blanked and the rest is kept. A note on the form says it was kept, with a **Start over** button that blanks the form and removes the draft.
 - It is removed by Start over, by **Sign out** (so the next person on a shared computer sees nothing) and when quotes have been created from it. If the session simply expires, it is kept for when they sign back in.
 - What is read back is checked field by field and ignored if anything is wrong, so a damaged or old draft never stops the form opening.
-- On **My shipments**, **Book again** on a row copies that shipment's route, location types, liftgate and appointment choices and items into the form with the pickup date left blank. It does not copy contacts or instructions, and it replaces a draft being typed.
+- On **My shipments**, **Book again** on a row copies that shipment's route, location types, liftgate and appointment choices and items into the form with the pickup date left blank. It never copies special instructions, and it replaces a draft being typed. Its contacts are copied later, on the booking page (Slice 12, below).
 - Limits: the draft is per browser (not shared between devices), and two open tabs do not sync (the last one to type wins). Screenshots: [draft kept](docs/screenshots/slice11_1_draft_restored_desktop.png), [Book again](docs/screenshots/slice11_2_book_again_desktop.png), [connection lost, details still there](docs/screenshots/slice11_3_connection_lost_desktop.png) and [phone width](docs/screenshots/slice11_4_shipments_phone.png).
+
+## Contacts on a repeat booking (Slice 12)
+After **Book again**, the booking page opens with the shipper and receiver contacts of that earlier shipment already filled in, and a note says which booking they came from. Every field can be changed. Spec: `docs/slices/slice_12_contacts_on_repeat_booking.md`.
+
+- **What the browser keeps:** only a pointer, the id of the booking Book again was pressed on (local storage, under the account, `fqc.contactsFrom.v1.<email>`). The contacts themselves are never stored in the browser: the booking page reads that booking from the server when it opens, and the server answers 404 for a booking that is not the shipper's.
+- **Why it is separate from the quote draft:** creating quotes removes the draft, but the booking page comes after that step.
+- **Removed by** a completed booking, Start over (and any other "start a new quote"), Sign out, and after 7 days; kept when quotes are created and when the session simply expires. A later Book again replaces it; a damaged or old pointer is ignored and removed.
+- **What is copied:** the six contact fields, and only into a form that is still empty (what the shipper has typed is never replaced). Special instructions are never copied. A normal request, with no Book again, has a blank contact form.
+- **If the booking cannot be read** the form stays blank, says "We could not copy the contacts from your earlier shipment. Enter them below.", and still works; a 404 also removes the pointer.
+- Limits: a shipper who presses Book again, changes the whole route and books will still be offered the old contacts (the note names the old booking). There is no address book. Screenshots: [contacts copied](docs/screenshots/slice12_1_contacts_copied_desktop.png), [phone width](docs/screenshots/slice12_2_contacts_copied_phone.png), [booking could not be read](docs/screenshots/slice12_3_contacts_not_copied_desktop.png) and [no Book again, blank](docs/screenshots/slice12_4_booking_blank_desktop.png).
 
 ## Carrier tracking updates (Slice 10)
 `POST /api/carrier-updates/` lets a carrier's system move a booking along without staff. It needs no sign-in; the signature is the only gate. Spec: `docs/slices/slice_10_carrier_updates.md`.
