@@ -4,6 +4,7 @@ from django.conf import settings
 from django.db import IntegrityError
 from django.db.models import Exists, OuterRef
 from django.utils import timezone
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
@@ -14,6 +15,7 @@ from rest_framework.views import APIView
 
 from . import contacts, models, serializers
 from .bill_of_lading import build_labels
+from .booking_filters import apply_filters, read_filters
 from .booking_service import BookingConflict, book_quote, cancel_booking, record_event
 from .carrier_webhooks import verify
 from .models import (
@@ -203,11 +205,30 @@ STATUS_FILTER = OpenApiParameter(
     enum=list(BookingStatus.values),
     description="Only bookings with this status. Leave out (or empty) for all.",
 )
+SEARCH_FILTER = OpenApiParameter(
+    "search",
+    str,
+    description=(
+        "Words to look for, up to 5 words and 100 characters. Every word must match: a word "
+        "matches a booking that has that booking number (BK-000012 or 12), or whose origin city, "
+        "destination city or carrier name contains it, ignoring case. Leave out (or empty) for all."
+    ),
+)
+PICKUP_FROM_FILTER = OpenApiParameter(
+    "pickup_from",
+    OpenApiTypes.DATE,
+    description="Only bookings picked up on this day or later (YYYY-MM-DD). Leave out for any.",
+)
+PICKUP_TO_FILTER = OpenApiParameter(
+    "pickup_to",
+    OpenApiTypes.DATE,
+    description="Only bookings picked up on this day or earlier (YYYY-MM-DD). Leave out for any.",
+)
 
 
 @extend_schema_view(
     list=extend_schema(
-        parameters=[STATUS_FILTER],
+        parameters=[STATUS_FILTER, SEARCH_FILTER, PICKUP_FROM_FILTER, PICKUP_TO_FILTER],
         responses={200: BookingSummarySerializer(many=True), 400: BAD_REQUEST},
     ),
     retrieve=extend_schema(responses={200: BookingSerializer, 404: NOT_FOUND}),
@@ -217,9 +238,10 @@ class BookingViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
     lading, pallet labels, tracking events, and cancellation.
 
     The list is paginated (page size set in settings), newest booked first, and can be filtered
-    with `?status=`. Bookings cannot be created here, updated or deleted except by cancelling
-    (405). Errors: 400 for a bad body or an unknown `status` (reported first), 404 for an unknown
-    booking, 409 when the booking's state blocks the request.
+    with `?status=`, `?search=` and `?pickup_from=` / `?pickup_to=` (Slice 14); the filters
+    combine. Bookings cannot be created here, updated or deleted except by cancelling (405).
+    Errors: 400 for a bad body or a bad filter (`status`, then `search`, then the dates), 404 for
+    an unknown booking, 409 when the booking's state blocks the request.
     """
 
     queryset = Booking.objects.select_related("quote").prefetch_related("events")
@@ -236,12 +258,8 @@ class BookingViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
         return queryset
 
     def filter_queryset(self, queryset):
-        wanted = self.request.query_params.get("status", "")
-        if self.action == "list" and wanted:
-            if wanted not in BookingStatus.values:
-                allowed = ", ".join(BookingStatus.values)
-                raise ValidationError({"status": [f"Choose one of: {allowed}."]})
-            queryset = queryset.filter(status=wanted)
+        if self.action == "list":
+            queryset = apply_filters(queryset, read_filters(self.request.query_params))
         return super().filter_queryset(queryset)
 
     @extend_schema(responses={200: BillOfLadingSerializer, 404: NOT_FOUND})

@@ -208,8 +208,8 @@ test("with a filter and nothing matching the page says so and can clear the filt
   const { api } = open({
     [LIST]: (call) => (call.search ? json(page([])) : json(page([row(1)]))),
   }, "/shipments?status=cancelled");
-  await screen.findByText("No shipments match this status.");
-  fireEvent.click(screen.getByRole("button", { name: "Show all shipments" }));
+  await screen.findByText("No shipments match these filters.");
+  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
   await screen.findByText("BK-000001");
   expect(lists(api).map((c) => c.search)).toEqual(["?status=cancelled", ""]);
 });

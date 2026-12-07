@@ -14,7 +14,7 @@ Details, rules and worked examples are in the slice specs in `docs/slices/`.
 | `GET /api/quote-requests/{id}/quotes/` | Every quote made for the request. |
 | `GET /api/quotes/{id}/` | One quote with its line items. |
 | `POST /api/quotes/{id}/bookings/` | Book a quote (shipper and receiver contacts, optional instructions). |
-| `GET /api/bookings/` | Your bookings, newest first (paginated, 20 to a page), as short summaries (each names the quote request it came from, for "Book again"); filter with `?status=booked` (or `picked_up`, `in_transit`, `delivered`, `cancelled`). |
+| `GET /api/bookings/` | Your bookings, newest first (paginated, 20 to a page), as short summaries (each names the quote request it came from, for "Book again"); filter with `?status=booked` (or `picked_up`, `in_transit`, `delivered`, `cancelled`), `?search=` (words: booking number, city or carrier) and `?pickup_from=` / `?pickup_to=` (days, `YYYY-MM-DD`; Slice 14). |
 | `GET /api/bookings/{id}/` | One booking, with its tracking events. |
 | `GET /api/bookings/{id}/bill-of-lading/` | The bill of lading snapshot. |
 | `GET /api/bookings/{id}/labels/` | Pallet labels, one per unit (409 if cancelled). |
@@ -45,6 +45,16 @@ After **Book again**, the booking page opens with the shipper and receiver conta
 - **Clear contacts** (Slice 13): a button inside that note empties all six contact fields, removes the note and the pointer (so a reload stays blank) and puts the cursor in the shipper's name. Special instructions are left as typed. Spec: `docs/slices/slice_13_clear_contacts.md`; screenshots: [the button](docs/screenshots/slice13_1_clear_contacts_button_desktop.png), [phone width](docs/screenshots/slice13_2_clear_contacts_button_phone.png) and [after pressing it](docs/screenshots/slice13_3_after_clear_contacts_desktop.png).
 - **If the booking cannot be read** the form stays blank, says "We could not copy the contacts from your earlier shipment. Enter them below.", and still works; a 404 also removes the pointer.
 - Limits: a shipper who presses Book again, changes the whole route and books will still be offered the old contacts (the note names the old booking). There is no address book. Screenshots: [contacts copied](docs/screenshots/slice12_1_contacts_copied_desktop.png), [phone width](docs/screenshots/slice12_2_contacts_copied_phone.png), [booking could not be read](docs/screenshots/slice12_3_contacts_not_copied_desktop.png) and [no Book again, blank](docs/screenshots/slice12_4_booking_blank_desktop.png).
+
+## Searching My shipments (Slice 14)
+A shipper with many bookings can find one by what they remember. Above the list there is a search box, two pickup dates and the status filter; Search (or Enter) applies them together, and Clear filters removes them. Spec: `docs/slices/slice_14_search_shipments.md`.
+
+- **`GET /api/bookings/?search=dallas chicago`:** up to 5 words and 100 characters. Every word must match, and a word matches a booking if it is the booking number (`BK-000012`, `bk-000012` or `12`) or is part of the origin city, the destination city or the carrier name, ignoring case. `%` and `_` are ordinary characters.
+- **`pickup_from` and `pickup_to`:** whole days written `YYYY-MM-DD`, both ends included, either may be left out. A day that is not real, or a start after the end, is a 400 that names the field.
+- **Together:** search, dates and status combine with AND, paging keeps them, and the order (newest booked first) does not change. Only the signed-in shipper's own bookings are ever searched.
+- **Not searched:** ZIP codes, streets, contacts and special instructions. The row does not show them, and a search should never match something the shipper cannot see.
+- **In the address:** the words, dates, status and page, so a reload or a shared link shows the same list. A date or status the page does not know is ignored.
+- Limits: the search is a "contains" match on the shipper's own bookings with no database index. That is fine for hundreds of bookings on SQLite; at large scale it would need a trigram or full-text index (PostgreSQL). Case is ignored for plain English letters only (SQLite checked: an accented capital does not match its lowercase). There is no sorting, no carrier filter and no search as you type. Screenshots: [search and dates](docs/screenshots/slice14_1_search_desktop.png), [phone width](docs/screenshots/slice14_2_search_phone.png), [nothing matches](docs/screenshots/slice14_3_no_matches_desktop.png) and [a message from the API](docs/screenshots/slice14_4_message_desktop.png).
 
 ## Carrier tracking updates (Slice 10)
 `POST /api/carrier-updates/` lets a carrier's system move a booking along without staff. It needs no sign-in; the signature is the only gate. Spec: `docs/slices/slice_10_carrier_updates.md`.
@@ -114,7 +124,7 @@ Other commands, run in `frontend/`:
 - No broker markup (the `apply_markup` seam returns the price unchanged).
 - Accessorial fees ignore which end of the trip they apply to.
 - No reweigh or reclassification adjustment after booking.
-- Per-request quote history is unpaginated (3 quotes per click). The shipper's list (Slice 9) shows bookings only, so quote requests that were never booked, and expired quotes, have no list screen of their own; there is no search, no choice of page size and no "ship this again".
+- Per-request quote history is unpaginated (3 quotes per click). The shipper's list (Slice 9) shows bookings only, so quote requests that were never booked, and expired quotes, have no list screen of their own; there is no choice of page size and no sorting (search and filters are in Slice 14).
 - Bookings: the bill of lading has no payment terms and no PDF form; a booking cannot be edited (only cancelled, and only while `booked`); no reweigh adjustment. Tracking events (Slice 4) are recorded by staff in the Django admin screen ("Tracking events") or with `python manage.py advance_booking BK-000001 picked_up --location "Dallas, TX"`; a carrier's signed update (Slice 10) records them too. The shipper's API only lists them.
 - Accounts (Slice 8): no email verification and no password reset; no limit on wrong passwords; an account cannot be edited or deleted; the sign-in is a session cookie, so the front end and the API must be served from one address (true in development through Vite, and for a normal deployment behind one host). Records that existed before accounts belong to an inactive `legacy@example.invalid` account, so no one can see them. Tracking events are recorded by staff or by a carrier's signed update (see above), never by the shipper.
 - A signed-in shipper sees only their own quote requests, quotes and bookings; another account's record answers 404, the same as a record that does not exist.

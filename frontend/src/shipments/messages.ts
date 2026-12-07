@@ -3,7 +3,7 @@ export const shipmentMessages = {
   loadFailed: "We could not load your shipments. Try again.",
   noSuchPage: "That page does not exist.",
   empty: "You have no shipments yet.",
-  noneMatch: "No shipments match this status.",
+  noneMatch: "No shipments match these filters.",
   copyFailed: "We could not copy that shipment. Try again.",
   copyNotFound: "We could not find the original request for that shipment.",
 };

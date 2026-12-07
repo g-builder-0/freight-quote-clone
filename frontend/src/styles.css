@@ -155,6 +155,7 @@ body {
 }
 
 input[type="text"],
+input[type="search"],
 input[type="date"],
 input[type="tel"],
 input[type="email"],
@@ -1205,10 +1206,44 @@ button.link {
   font-size: var(--size-page-heading);
 }
 
-.shipments-filter {
+/* Slice 14: the search form above the list. */
+.shipments-search {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  align-items: start;
+  margin-top: var(--row-padding);
+}
+
+.shipments-field {
+  display: grid;
+  gap: 4px;
+}
+
+.shipments-field label {
+  color: var(--text-secondary);
+  font-size: var(--size-table-heading);
+}
+
+.shipments-field input,
+.shipments-field select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.shipments-words {
+  grid-column: 1 / -1;
+}
+
+.shipments-field .field-error {
+  margin: 0;
+}
+
+.shipments-search-actions {
   display: flex;
-  align-items: center;
   gap: 8px;
+  grid-column: 1 / -1;
 }
 
 .shipments-count {

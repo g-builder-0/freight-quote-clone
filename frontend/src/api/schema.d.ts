@@ -87,9 +87,10 @@ export interface paths {
          *     lading, pallet labels, tracking events, and cancellation.
          *
          *     The list is paginated (page size set in settings), newest booked first, and can be filtered
-         *     with `?status=`. Bookings cannot be created here, updated or deleted except by cancelling
-         *     (405). Errors: 400 for a bad body or an unknown `status` (reported first), 404 for an unknown
-         *     booking, 409 when the booking's state blocks the request.
+         *     with `?status=`, `?search=` and `?pickup_from=` / `?pickup_to=` (Slice 14); the filters
+         *     combine. Bookings cannot be created here, updated or deleted except by cancelling (405).
+         *     Errors: 400 for a bad body or a bad filter (`status`, then `search`, then the dates), 404 for
+         *     an unknown booking, 409 when the booking's state blocks the request.
          */
         get: operations["bookings_list"];
         put?: never;
@@ -112,9 +113,10 @@ export interface paths {
          *     lading, pallet labels, tracking events, and cancellation.
          *
          *     The list is paginated (page size set in settings), newest booked first, and can be filtered
-         *     with `?status=`. Bookings cannot be created here, updated or deleted except by cancelling
-         *     (405). Errors: 400 for a bad body or an unknown `status` (reported first), 404 for an unknown
-         *     booking, 409 when the booking's state blocks the request.
+         *     with `?status=`, `?search=` and `?pickup_from=` / `?pickup_to=` (Slice 14); the filters
+         *     combine. Bookings cannot be created here, updated or deleted except by cancelling (405).
+         *     Errors: 400 for a bad body or a bad filter (`status`, then `search`, then the dates), 404 for
+         *     an unknown booking, 409 when the booking's state blocks the request.
          */
         get: operations["bookings_retrieve"];
         put?: never;
@@ -979,6 +981,12 @@ export interface operations {
             query?: {
                 /** @description A page number within the paginated result set. */
                 page?: number;
+                /** @description Only bookings picked up on this day or later (YYYY-MM-DD). Leave out for any. */
+                pickup_from?: string;
+                /** @description Only bookings picked up on this day or earlier (YYYY-MM-DD). Leave out for any. */
+                pickup_to?: string;
+                /** @description Words to look for, up to 5 words and 100 characters. Every word must match: a word matches a booking that has that booking number (BK-000012 or 12), or whose origin city, destination city or carrier name contains it, ignoring case. Leave out (or empty) for all. */
+                search?: string;
                 /** @description Only bookings with this status. Leave out (or empty) for all. */
                 status?: "booked" | "cancelled" | "delivered" | "in_transit" | "picked_up";
             };
