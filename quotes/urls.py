@@ -2,6 +2,7 @@ from django.urls import path
 from rest_framework.routers import DefaultRouter
 
 from .accounts import LoginView, LogoutView, MeView, RegisterView
+from .saved_contacts import SavedContactViewSet
 from .views import (
     BookingViewSet,
     CarrierUpdateView,
@@ -16,6 +17,7 @@ router = DefaultRouter()
 router.register("quote-requests", QuoteRequestViewSet, basename="quote-request")
 router.register("quotes", QuoteViewSet, basename="quote")
 router.register("bookings", BookingViewSet, basename="booking")
+router.register("saved-contacts", SavedContactViewSet, basename="saved-contact")
 
 urlpatterns = [
     *router.urls,

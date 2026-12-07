@@ -1394,3 +1394,72 @@ button.link {
     max-width: 45vw;
   }
 }
+
+/* Slice 15: saved contacts. The choice list sits in each contact's group on the booking page; the
+   My contacts page lists the entries with Edit and Delete. */
+.save-contact {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.save-contact .actions {
+  justify-content: flex-start;
+}
+
+.saved-note {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.saved-contacts {
+  max-width: 860px;
+  margin: 24px auto;
+}
+
+.contact-list {
+  list-style: none;
+  margin: var(--panel-padding) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--row-padding);
+}
+
+.contact-item {
+  display: grid;
+  gap: 8px;
+  padding: var(--panel-padding);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: #ffffff;
+  box-shadow: var(--card-shadow);
+}
+
+.contact-fields {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.contact-fields span {
+  color: var(--text-secondary);
+}
+
+.contact-item .actions {
+  justify-content: flex-start;
+}
+
+.contact-confirm p {
+  margin: 0 0 8px;
+}
+
+.contact-form {
+  margin-top: var(--panel-padding);
+}
+
+@media (max-width: 520px) {
+  .save-contact button,
+  .contact-item .actions button {
+    min-height: 44px;
+  }
+}

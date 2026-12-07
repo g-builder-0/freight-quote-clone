@@ -6,6 +6,7 @@ import StepBar from "./components/StepBar";
 import BillOfLadingPage from "./pages/BillOfLadingPage";
 import BookingConfirmedPage from "./pages/BookingConfirmedPage";
 import BookingPage from "./pages/BookingPage";
+import ContactsPage from "./pages/ContactsPage";
 import CreateAccountPage from "./pages/CreateAccountPage";
 import LabelsPage from "./pages/LabelsPage";
 import QuoteFormLayout from "./pages/QuoteFormLayout";
@@ -47,6 +48,7 @@ export default function App() {
           <Route path="create-account" element={<CreateAccountPage />} />
           <Route element={<RequireAccount />}>
             <Route path="shipments" element={<ShipmentsPage />} />
+            <Route path="contacts" element={<ContactsPage />} />
             <Route element={<QuoteFormLayout />}>
               <Route index element={<QuoteFormPage1 />} />
               <Route path="items" element={<QuoteFormPage2 />} />

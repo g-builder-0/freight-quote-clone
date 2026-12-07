@@ -18,6 +18,9 @@ export default function AccountBar() {
       <Link to="/shipments" className="account-link">
         My shipments
       </Link>
+      <Link to="/contacts" className="account-link">
+        My contacts
+      </Link>
       <span>{state.email}</span>
       <button
         type="button"

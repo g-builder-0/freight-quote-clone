@@ -70,6 +70,13 @@ EXPECTED_OPERATIONS = {
     ("POST", LOGOUT),
     ("GET", ME),
     ("POST", CARRIER),
+    # Slice 15: the shipper's saved contacts.
+    ("GET", "/api/saved-contacts/"),
+    ("POST", "/api/saved-contacts/"),
+    ("GET", "/api/saved-contacts/{id}/"),
+    ("PUT", "/api/saved-contacts/{id}/"),
+    ("PATCH", "/api/saved-contacts/{id}/"),
+    ("DELETE", "/api/saved-contacts/{id}/"),
 }
 # The operations anyone can call without signing in; every other operation lists a 401.
 OPEN_OPERATIONS = {
@@ -174,11 +181,11 @@ class Slice4EventsSchemaTests(SignedInAPITestCase):
 
 
 class Case2OperationsTests(SignedInAPITestCase):
-    def test_exactly_these_21_operations_and_not_the_schema_endpoint(self):
+    def test_exactly_these_27_operations_and_not_the_schema_endpoint(self):
         paths = get_schema(self)["paths"]
         found = {(m.upper(), p) for p, item in paths.items() for m in METHODS if m in item}
         self.assertEqual(found, EXPECTED_OPERATIONS)
-        self.assertEqual(len(found), 21)
+        self.assertEqual(len(found), 27)
         self.assertNotIn(SCHEMA_URL, paths)
 
 
@@ -438,6 +445,24 @@ class Case7SuccessCodesTests(BookingApiBase):
             PRICE_PREVIEW,
             self.client.post(PRICE_PREVIEW, body_example_1(), format="json"),
         )
+
+        # Slice 15: the six saved-contact operations (the entry is deleted last).
+        entry_body = {
+            "label": "Dallas warehouse",
+            "name": "Dana Cole",
+            "phone": "214-555-0101",
+            "email": "dana@example.com",
+        }
+        saved = "/api/saved-contacts/"
+        made_entry = self.client.post(saved, entry_body, format="json")
+        record("POST", saved, made_entry)
+        record("GET", saved, self.client.get(saved))
+        one = f"{saved}{made_entry.json()['id']}/"
+        item_path = saved + "{id}/"
+        record("GET", item_path, self.client.get(one))
+        record("PUT", item_path, self.client.put(one, entry_body, format="json"))
+        record("PATCH", item_path, self.client.patch(one, {"name": "Dee Cole"}, format="json"))
+        record("DELETE", item_path, self.client.delete(one))
 
         # The four account operations, on a client of their own (not the signed-in one above).
         visitor = APIClient()

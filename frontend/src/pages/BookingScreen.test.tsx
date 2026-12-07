@@ -16,6 +16,7 @@ import {
 process.env.TZ = "America/Chicago";
 
 const ME = "GET /api/auth/me/";
+const SAVED = "GET /api/saved-contacts/";
 const QUOTE = "GET /api/quotes/32/";
 const REQUEST = "GET /api/quote-requests/7/";
 const BOOK = "POST /api/quotes/32/bookings/";
@@ -78,10 +79,11 @@ test("opening the screen reads the quote, then its request, and creates nothing"
   const { api } = open();
   await screen.findByText("Loading your quote…");
   await bookButton();
-  expect(api.calls.map((c) => `${c.method} ${c.path}`).filter((c) => c !== LIMITS && c !== ME)).toEqual([
-    QUOTE,
-    REQUEST,
-  ]);
+  // The saved contacts (Slice 15) are a read too: the screen asks once and creates nothing.
+  expect(
+    api.calls.map((c) => `${c.method} ${c.path}`).filter((c) => c !== LIMITS && c !== ME && c !== SAVED),
+  ).toEqual([QUOTE, REQUEST]);
+  expect(api.count(SAVED)).toBe(1);
 });
 
 // 2

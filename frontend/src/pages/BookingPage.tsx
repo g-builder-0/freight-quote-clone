@@ -3,6 +3,8 @@ import { useNavigate, useParams } from "react-router";
 import { useAccount } from "../account/useAccount";
 import { bookQuote } from "../api/bookQuote";
 import { readBooking } from "../api/bookingReads";
+import type { SavedContact } from "../api/savedContacts";
+import { useSavedContacts } from "../api/useSavedContacts";
 import { loadQuote, useBookingScreen } from "../api/useBookingScreen";
 import type { Quote, SavedRequest } from "../api/useQuotesScreen";
 import { clearContactSource, contactFrom, loadContactSource } from "../booking/contactSource";
@@ -12,6 +14,9 @@ import { bookingMessages, validateBooking, type BookingProblems } from "../booki
 import { TextAreaField, TextField } from "../components/Fields";
 import RouteLine from "../components/RouteLine";
 import Skeleton from "../components/Skeleton";
+import ContactPicker from "../savedContacts/ContactPicker";
+import { savedMessages } from "../savedContacts/messages";
+import SaveContact from "../savedContacts/SaveContact";
 import {
   carrierName,
   dayLabel,
@@ -125,6 +130,9 @@ function BookingForm({
   const [copiedFrom, setCopiedFrom] = useState<string | null>(null);
   const [copyFailed, setCopyFailed] = useState(false);
   const shipperBox = useRef<HTMLFieldSetElement>(null);
+  // The shipper's address book (Slice 15): read once; a failure only leaves the choice lists out.
+  const saved = useSavedContacts();
+  const entries = saved.state.status === "ready" ? saved.state.data : [];
   const [values, setValues] = useState<BookingValues>(emptyBooking);
   const [problems, setProblems] = useState<BookingProblems>({});
   const [general, setGeneral] = useState<string | null>(null);
@@ -188,6 +196,18 @@ function BookingForm({
     shipperBox.current?.querySelector("input")?.focus();
   }
 
+  // Choosing a saved contact replaces that one contact's three fields, and only those (D-055).
+  // The copied-from note, the pointer and the instructions are left alone.
+  function pickSaved(side: "shipper" | "receiver", entry: SavedContact) {
+    setValues((v) => ({
+      ...v,
+      [side]: { name: entry.name, phone: entry.phone, email: entry.email },
+    }));
+    setProblems((current) =>
+      Object.fromEntries(Object.entries(current).filter(([key]) => !key.startsWith(`${side}.`))),
+    );
+  }
+
   function setContact(side: "shipper" | "receiver", field: keyof ContactValues, value: string) {
     setValues((v) => ({ ...v, [side]: { ...v[side], [field]: value } }));
     clearProblem(`${side}.${field}`);
@@ -235,6 +255,9 @@ function BookingForm({
   const contact = (side: "shipper" | "receiver", legend: string) => (
     <fieldset ref={side === "shipper" ? shipperBox : undefined}>
       <legend>{legend}</legend>
+      {entries.length > 0 && (
+        <ContactPicker entries={entries} onPick={(entry) => pickSaved(side, entry)} />
+      )}
       <TextField
         label="Name"
         value={values[side].name}
@@ -254,6 +277,19 @@ function BookingForm({
         value={values[side].email}
         error={problems[`${side}.email`]}
         onChange={(v) => setContact(side, "email", v)}
+      />
+      <SaveContact
+        contact={values[side]}
+        onSaved={(entry) => saved.setEntries((list) => [...list, entry])}
+        onProblems={(found) =>
+          setProblems((current) => {
+            const next = { ...current };
+            for (const [field, text] of Object.entries(found)) {
+              if (text) next[`${side}.${field}`] = text;
+            }
+            return next;
+          })
+        }
       />
     </fieldset>
   );
@@ -277,6 +313,11 @@ function BookingForm({
       {copyFailed && (
         <p role="status" className="notice">
           {contactsNotCopied}
+        </p>
+      )}
+      {saved.state.status === "error" && (
+        <p role="status" className="notice">
+          {savedMessages.loadFailed}
         </p>
       )}
       {contact("shipper", "Shipper contact")}

@@ -399,6 +399,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/saved-contacts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The signed-in shipper's saved contacts, by label (not paged). */
+        get: operations["saved_contacts_list"];
+        put?: never;
+        /**
+         * @description The shipper's address book. The list is alphabetical by label and not paged: an account
+         *     holds at most 50 entries, so one answer is always small.
+         */
+        post: operations["saved_contacts_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/saved-contacts/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The shipper's address book. The list is alphabetical by label and not paged: an account
+         *     holds at most 50 entries, so one answer is always small.
+         */
+        get: operations["saved_contacts_retrieve"];
+        /**
+         * @description The shipper's address book. The list is alphabetical by label and not paged: an account
+         *     holds at most 50 entries, so one answer is always small.
+         */
+        put: operations["saved_contacts_update"];
+        post?: never;
+        /**
+         * @description The shipper's address book. The list is alphabetical by label and not paged: an account
+         *     holds at most 50 entries, so one answer is always small.
+         */
+        delete: operations["saved_contacts_destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * @description The shipper's address book. The list is alphabetical by label and not paged: an account
+         *     holds at most 50 entries, so one answer is always small.
+         */
+        patch: operations["saved_contacts_partial_update"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -694,6 +747,18 @@ export interface components {
             results: components["schemas"]["QuoteRequest"][];
         };
         /**
+         * @description The body of a create or change: the four things the shipper types. (The answer also holds
+         *     the entry's id and when it was made.)
+         */
+        PatchedSavedContactBody: {
+            label?: string;
+            name?: string;
+            /** @description A US phone number in any common layout; it is stored as NNN-NNN-NNNN. */
+            phone?: string;
+            /** Format: email */
+            email?: string;
+        };
+        /**
          * @description Input for `POST /api/price-preview/`: the quote request fields that change the price.
          *
          *     Addresses, the pickup date and the unit details that never change a price are not asked for.
@@ -811,6 +876,34 @@ export interface components {
             /** Format: email */
             email: string;
             password: string;
+        };
+        /**
+         * @description One entry. A body is checked by `to_internal_value`, which reuses the booking's contact
+         *     rules, so a saved contact is always one a booking will accept (D-051).
+         *
+         *     On a change, fields left out of a PATCH keep their stored values; a PUT must send them all.
+         */
+        SavedContact: {
+            readonly id: number;
+            label: string;
+            name: string;
+            phone: string;
+            /** Format: email */
+            email: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description The body of a create or change: the four things the shipper types. (The answer also holds
+         *     the entry's id and when it was made.)
+         */
+        SavedContactBody: {
+            label: string;
+            name: string;
+            /** @description A US phone number in any common layout; it is stored as NNN-NNN-NNNN. */
+            phone: string;
+            /** Format: email */
+            email: string;
         };
         SignInBody: {
             /** Format: email */
@@ -1752,6 +1845,272 @@ export interface operations {
             };
             /** @description The record's state does not allow this. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+        };
+    };
+    saved_contacts_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedContact"][];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+        };
+    };
+    saved_contacts_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedContactBody"];
+                "application/x-www-form-urlencoded": components["schemas"]["SavedContactBody"];
+                "multipart/form-data": components["schemas"]["SavedContactBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedContact"];
+                };
+            };
+            /** @description A problem with the request. An object keyed by field name; each value is a list of messages, or for a contact an object keyed by the contact's field names. A problem with the whole body is under `non_field_errors`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+        };
+    };
+    saved_contacts_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this saved contact. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedContact"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            /** @description No such record. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+        };
+    };
+    saved_contacts_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this saved contact. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedContactBody"];
+                "application/x-www-form-urlencoded": components["schemas"]["SavedContactBody"];
+                "multipart/form-data": components["schemas"]["SavedContactBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedContact"];
+                };
+            };
+            /** @description A problem with the request. An object keyed by field name; each value is a list of messages, or for a contact an object keyed by the contact's field names. A problem with the whole body is under `non_field_errors`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            /** @description No such record. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+        };
+    };
+    saved_contacts_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this saved contact. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            /** @description No such record. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+        };
+    };
+    saved_contacts_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this saved contact. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedSavedContactBody"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedSavedContactBody"];
+                "multipart/form-data": components["schemas"]["PatchedSavedContactBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedContact"];
+                };
+            };
+            /** @description A problem with the request. An object keyed by field name; each value is a list of messages, or for a contact an object keyed by the contact's field names. A problem with the whole body is under `non_field_errors`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            /** @description No such record. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

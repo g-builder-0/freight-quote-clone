@@ -875,6 +875,250 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorDetail'
+  /api/saved-contacts/:
+    get:
+      operationId: saved_contacts_list
+      description: The signed-in shipper's saved contacts, by label (not paged).
+      tags:
+      - saved-contacts
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SavedContact'
+          description: ''
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+    post:
+      operationId: saved_contacts_create
+      description: |-
+        The shipper's address book. The list is alphabetical by label and not paged: an account
+        holds at most 50 entries, so one answer is always small.
+      tags:
+      - saved-contacts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SavedContactBody'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SavedContactBody'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SavedContactBody'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedContact'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: A problem with the request. An object keyed by field name;
+            each value is a list of messages, or for a contact an object keyed by
+            the contact's field names. A problem with the whole body is under `non_field_errors`.
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+  /api/saved-contacts/{id}/:
+    get:
+      operationId: saved_contacts_retrieve
+      description: |-
+        The shipper's address book. The list is alphabetical by label and not paged: an account
+        holds at most 50 entries, so one answer is always small.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this saved contact.
+        required: true
+      tags:
+      - saved-contacts
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedContact'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: No such record.
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+    put:
+      operationId: saved_contacts_update
+      description: |-
+        The shipper's address book. The list is alphabetical by label and not paged: an account
+        holds at most 50 entries, so one answer is always small.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this saved contact.
+        required: true
+      tags:
+      - saved-contacts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SavedContactBody'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SavedContactBody'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SavedContactBody'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedContact'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: A problem with the request. An object keyed by field name;
+            each value is a list of messages, or for a contact an object keyed by
+            the contact's field names. A problem with the whole body is under `non_field_errors`.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: No such record.
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+    patch:
+      operationId: saved_contacts_partial_update
+      description: |-
+        The shipper's address book. The list is alphabetical by label and not paged: an account
+        holds at most 50 entries, so one answer is always small.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this saved contact.
+        required: true
+      tags:
+      - saved-contacts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSavedContactBody'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedSavedContactBody'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedSavedContactBody'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedContact'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: A problem with the request. An object keyed by field name;
+            each value is a list of messages, or for a contact an object keyed by
+            the contact's field names. A problem with the whole body is under `non_field_errors`.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: No such record.
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+    delete:
+      operationId: saved_contacts_destroy
+      description: |-
+        The shipper's address book. The list is alphabetical by label and not paged: an account
+        holds at most 50 entries, so one answer is always small.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this saved contact.
+        required: true
+      tags:
+      - saved-contacts
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: No such record.
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
 components:
   schemas:
     BillOfLading:
@@ -1554,6 +1798,24 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/QuoteRequest'
+    PatchedSavedContactBody:
+      type: object
+      description: |-
+        The body of a create or change: the four things the shipper types. (The answer also holds
+        the entry's id and when it was made.)
+      properties:
+        label:
+          type: string
+          maxLength: 60
+        name:
+          type: string
+          maxLength: 100
+        phone:
+          type: string
+          description: A US phone number in any common layout; it is stored as NNN-NNN-NNNN.
+        email:
+          type: string
+          format: email
     PricePreview:
       type: object
       description: |-
@@ -1874,6 +2136,64 @@ components:
       required:
       - email
       - password
+    SavedContact:
+      type: object
+      description: |-
+        One entry. A body is checked by `to_internal_value`, which reuses the booking's contact
+        rules, so a saved contact is always one a booking will accept (D-051).
+
+        On a change, fields left out of a PATCH keep their stored values; a PUT must send them all.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        label:
+          type: string
+          maxLength: 60
+        name:
+          type: string
+          maxLength: 100
+        phone:
+          type: string
+          maxLength: 20
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - email
+      - id
+      - label
+      - name
+      - phone
+    SavedContactBody:
+      type: object
+      description: |-
+        The body of a create or change: the four things the shipper types. (The answer also holds
+        the entry's id and when it was made.)
+      properties:
+        label:
+          type: string
+          maxLength: 60
+        name:
+          type: string
+          maxLength: 100
+        phone:
+          type: string
+          description: A US phone number in any common layout; it is stored as NNN-NNN-NNNN.
+        email:
+          type: string
+          format: email
+      required:
+      - email
+      - label
+      - name
+      - phone
     SignInBody:
       type: object
       properties:

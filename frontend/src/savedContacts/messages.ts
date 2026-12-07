@@ -1,0 +1,22 @@
+// Words for the address book (Slice 15). The API's own messages for a field are shown as written.
+export const savedMessages = {
+  pickerLabel: "Saved contacts",
+  pickerPrompt: "Choose a saved contact",
+  saveToContacts: "Save to contacts",
+  labelField: "Label",
+  save: "Save",
+  cancel: "Cancel",
+  saved: (label: string) => `Saved as ${label}.`,
+  saveFailed: "We could not save this contact. Try again.",
+  loadFailed: "We could not load your saved contacts.",
+  loading: "Loading your contacts…",
+  empty: "You have no saved contacts yet. Add one here, or save one from a booking.",
+  addContact: "Add contact",
+  addTitle: "Add a contact",
+  editTitle: (label: string) => `Edit ${label}`,
+  edit: (label: string) => `Edit ${label}`,
+  delete: (label: string) => `Delete ${label}`,
+  confirmDelete: (label: string) => `Delete ${label}? This cannot be undone.`,
+  yesDelete: "Yes, delete",
+  deleteFailed: "We could not delete this contact. Try again.",
+};

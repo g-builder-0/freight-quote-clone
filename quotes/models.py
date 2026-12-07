@@ -5,6 +5,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.db.models.functions import Lower
 from django.utils import timezone
 
 from . import pickup, pricing
@@ -530,3 +531,39 @@ class TrackingEvent(ImmutableModel):
 
     def __str__(self) -> str:
         return f"{self.booking.booking_number} {self.status}"
+
+
+SAVED_CONTACT_LABEL_MAX_LENGTH = 60
+SAVED_CONTACT_LIMIT = 50
+
+
+class SavedContact(models.Model):
+    """One entry in a shipper's address book (Slice 15): a person or place they book for often.
+
+    A saved contact is a convenience for filling in a booking's contact fields. A booking keeps
+    its own copy of the values (D-052), so nothing here links to a booking and changing or
+    deleting an entry never changes one. The label tells entries apart ("Dallas warehouse") and is
+    unique within one account, ignoring case; nothing else is checked for duplicates, so one
+    person may be saved under several labels. Name, phone and email follow the booking's contact
+    rules (`contacts.clean_contact`); the API applies them, the database only keeps the label rule.
+    """
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="saved_contacts"
+    )
+    label = models.CharField(max_length=SAVED_CONTACT_LABEL_MAX_LENGTH)
+    name = models.CharField(max_length=100)
+    phone = models.CharField(max_length=20)
+    email = models.EmailField()
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = [Lower("label"), "id"]
+        constraints = [
+            models.UniqueConstraint(
+                Lower("label"), "owner", name="saved_contact_label_unique_per_owner"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.label} ({self.owner_id})"

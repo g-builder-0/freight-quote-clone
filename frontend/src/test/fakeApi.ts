@@ -14,7 +14,12 @@ export type Handler = (call: Call) => Response | Promise<Response>;
 export const SHIPPER = "shipper@example.com";
 
 export function fakeApi(routes: Record<string, Handler>) {
-  routes = { "GET /api/auth/me/": () => json({ email: SHIPPER }), ...routes };
+  // The booking page also asks for the shipper's saved contacts (Slice 15); none, unless a test says.
+  routes = {
+    "GET /api/auth/me/": () => json({ email: SHIPPER }),
+    "GET /api/saved-contacts/": () => json([]),
+    ...routes,
+  };
   const calls: Call[] = [];
   const fetchFake = async (input: Request): Promise<Response> => {
     const url = new URL(input.url);
