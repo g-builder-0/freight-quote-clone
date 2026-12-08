@@ -50,7 +50,15 @@ export function buildCreateBody(values: FormValues): CreateBody {
 export type StepResult<T> =
   | { kind: "ok"; value: T }
   | { kind: "invalid"; body: unknown } // the API answered 400; body is its error object
+  | { kind: "throttled"; seconds: number | null } // 429: too many requests (Slice 16)
   | { kind: "failed" }; // anything else: network, 404, 500, 503
+
+// The whole seconds the API asks the caller to wait (its Retry-After header), or null when the
+// header is missing or is anything but a whole number from 1.
+export function retryAfterSeconds(response: Response): number | null {
+  const value = response.headers.get("Retry-After");
+  return value !== null && /^[1-9]\d*$/.test(value) ? Number(value) : null;
+}
 
 // Step 1 of "Get quotes": save the quote request.
 export async function createQuoteRequest(values: FormValues): Promise<StepResult<number>> {
@@ -60,6 +68,7 @@ export async function createQuoteRequest(values: FormValues): Promise<StepResult
     });
     if (data) return { kind: "ok", value: data.id };
     if (response.status === 400) return { kind: "invalid", body: error };
+    if (response.status === 429) return { kind: "throttled", seconds: retryAfterSeconds(response) };
     return { kind: "failed" };
   } catch {
     return { kind: "failed" };
@@ -75,6 +84,7 @@ export async function createQuotes(requestId: number): Promise<StepResult<null>>
     });
     if (data) return { kind: "ok", value: null };
     if (response.status === 400) return { kind: "invalid", body: error };
+    if (response.status === 429) return { kind: "throttled", seconds: retryAfterSeconds(response) };
     return { kind: "failed" };
   } catch {
     return { kind: "failed" };

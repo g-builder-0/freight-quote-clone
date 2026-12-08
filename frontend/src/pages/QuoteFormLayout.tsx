@@ -4,7 +4,7 @@ import Skeleton from "../components/Skeleton";
 import { createQuoteRequest, createQuotes } from "../api/createQuotes";
 import type { SavedRequest } from "../api/useQuotesScreen";
 import { useLimits, type Limits } from "../api/useLimits";
-import { generalMessages, mapApiErrors } from "../form/messages";
+import { generalMessages, mapApiErrors, tooFastMessage } from "../form/messages";
 import { emptyForm, emptyItem, type FormValues, type Item } from "../form/types";
 import { clearContactSource } from "../booking/contactSource";
 import { clearDraft, loadDraft, saveDraft } from "../form/draft";
@@ -138,6 +138,11 @@ function FormState({ limits }: { limits: Limits }) {
         setPhase("idle");
         return;
       }
+      if (created.kind === "throttled") {
+        setGeneral(tooFastMessage(created.seconds));
+        setPhase("idle");
+        return;
+      }
       if (created.kind === "failed") {
         setPhase("createFailed");
         return;
@@ -149,6 +154,12 @@ function FormState({ limits }: { limits: Limits }) {
     const quotes = await createQuotes(id);
     if (quotes.kind === "invalid") {
       showServerErrors(quotes.body, "auto");
+      setPhase("idle");
+      return;
+    }
+    if (quotes.kind === "throttled") {
+      // The request is saved (savedRequestId stays), so pressing again repeats only this call.
+      setGeneral(tooFastMessage(quotes.seconds));
       setPhase("idle");
       return;
     }

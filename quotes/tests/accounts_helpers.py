@@ -1,6 +1,7 @@
 """Shared builders for tests that need a signed-in shipper (Slice 8)."""
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from rest_framework.test import APITestCase
 
 GOOD_PASSWORD = "correct-horse-battery-9"
@@ -26,5 +27,9 @@ class SignedInAPITestCase(APITestCase):
 
     def _pre_setup(self):
         super()._pre_setup()
+        # The request counts of the rate limits (Slice 16) live in the cache, which every test in
+        # the run shares, and the test database gives each test's shipper the same id. Starting
+        # each test with an empty cache keeps one test's requests out of the next one's count.
+        cache.clear()
         self.user = make_user()
         self.client.force_authenticate(self.user)

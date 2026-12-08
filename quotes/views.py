@@ -62,6 +62,7 @@ from .services import (
     price_with_every_carrier,
     unit_classes,
 )
+from .throttling import RETRY_AFTER, TOO_MANY_REQUESTS, PreviewThrottle, QuotesWriteThrottle
 
 
 def quote_queryset():
@@ -83,7 +84,10 @@ def quote_queryset():
 
 
 @extend_schema_view(
-    create=extend_schema(responses={201: QuoteRequestSerializer, 400: BAD_REQUEST}),
+    create=extend_schema(
+        parameters=[RETRY_AFTER],
+        responses={201: QuoteRequestSerializer, 400: BAD_REQUEST, 429: TOO_MANY_REQUESTS},
+    ),
     retrieve=extend_schema(responses={200: QuoteRequestSerializer, 404: NOT_FOUND}),
 )
 class QuoteRequestViewSet(
@@ -99,6 +103,7 @@ class QuoteRequestViewSet(
 
     queryset = QuoteRequest.objects.prefetch_related("handling_units")
     serializer_class = QuoteRequestSerializer
+    throttle_classes = [QuotesWriteThrottle]  # POSTs only (Slice 16)
 
     def get_queryset(self):
         # Only the signed-in shipper's own requests; anyone else's is a 404 (Slice 8).
@@ -111,7 +116,14 @@ class QuoteRequestViewSet(
     @extend_schema(
         methods=["POST"],
         request=None,
-        responses={201: QuotesResponseSerializer, 400: BAD_REQUEST, 404: NOT_FOUND, 503: NO_TARIFF},
+        parameters=[RETRY_AFTER],
+        responses={
+            201: QuotesResponseSerializer,
+            400: BAD_REQUEST,
+            404: NOT_FOUND,
+            429: TOO_MANY_REQUESTS,
+            503: NO_TARIFF,
+        },
     )
     @action(detail=True, methods=["get", "post"], url_path="quotes")
     def quotes(self, request, pk=None):
@@ -316,10 +328,12 @@ class ClassPreviewView(APIView):
     """
 
     permission_classes = [AllowAny]  # reads constants or calculates; touches no record
+    throttle_classes = [PreviewThrottle]  # Slice 16
 
     @extend_schema(
         request=ClassPreviewSerializer,
-        responses={200: ClassPreviewResultSerializer, 400: BAD_REQUEST},
+        parameters=[RETRY_AFTER],
+        responses={200: ClassPreviewResultSerializer, 400: BAD_REQUEST, 429: TOO_MANY_REQUESTS},
     )
     def post(self, request):
         serializer = ClassPreviewSerializer(data=request.data)
@@ -365,10 +379,17 @@ class PricePreviewView(APIView):
     """
 
     permission_classes = [AllowAny]  # reads constants or calculates; touches no record
+    throttle_classes = [PreviewThrottle]  # Slice 16
 
     @extend_schema(
         request=PricePreviewSerializer,
-        responses={200: PricePreviewResultSerializer, 400: BAD_REQUEST, 503: NO_TARIFF},
+        parameters=[RETRY_AFTER],
+        responses={
+            200: PricePreviewResultSerializer,
+            400: BAD_REQUEST,
+            429: TOO_MANY_REQUESTS,
+            503: NO_TARIFF,
+        },
     )
     def post(self, request):
         serializer = PricePreviewSerializer(data=request.data)

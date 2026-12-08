@@ -506,6 +506,18 @@ paths:
           description: A problem with the request. An object keyed by field name;
             each value is a list of messages, or for a contact an object keyed by
             the contact's field names. A problem with the whole body is under `non_field_errors`.
+        '429':
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              description: Whole seconds to wait before trying again (at least 1).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Too many requests in the last minute. Wait the number of seconds
+            in Retry-After.
   /api/limits/:
     get:
       operationId: limits_retrieve
@@ -568,6 +580,18 @@ paths:
           description: A problem with the request. An object keyed by field name;
             each value is a list of messages, or for a contact an object keyed by
             the contact's field names. A problem with the whole body is under `non_field_errors`.
+        '429':
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              description: Whole seconds to wait before trying again (at least 1).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Too many requests in the last minute. Wait the number of seconds
+            in Retry-After.
         '503':
           content:
             application/json:
@@ -643,6 +667,18 @@ paths:
           description: A problem with the request. An object keyed by field name;
             each value is a list of messages, or for a contact an object keyed by
             the contact's field names. A problem with the whole body is under `non_field_errors`.
+        '429':
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              description: Whole seconds to wait before trying again (at least 1).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Too many requests in the last minute. Wait the number of seconds
+            in Retry-After.
         '401':
           description: Not signed in.
           content:
@@ -764,6 +800,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorDetail'
           description: No such record.
+        '429':
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              description: Whole seconds to wait before trying again (at least 1).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Too many requests in the last minute. Wait the number of seconds
+            in Retry-After.
         '503':
           content:
             application/json:

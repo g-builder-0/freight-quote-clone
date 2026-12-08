@@ -45,6 +45,13 @@ export const generalMessages = {
   pageFailed: "We could not load the page. Please try again.",
 };
 
+// Slice 16: shown when "Get quotes" is limited. The seconds come from the API's Retry-After
+// header; without a usable number the page says to try in a moment.
+export function tooFastMessage(seconds: number | null): string {
+  const wait = seconds === null ? "a moment" : `${seconds} ${seconds === 1 ? "second" : "seconds"}`;
+  return `You are sending requests too fast. Try again in ${wait}.`;
+}
+
 const SIZE_API_FIELDS: Record<string, keyof typeof NAMES> = {
   weight_lb: "weight",
   length_in: "length",

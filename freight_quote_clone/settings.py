@@ -125,6 +125,10 @@ REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    # Slice 16: limits on the requests that write quotes or run the pricing engine for anyone.
+    # The counts live in Django's default memory cache (see the README for what that means).
+    "DEFAULT_THROTTLE_RATES": {"quotes-write": "20/min", "previews": "120/min"},
+    "EXCEPTION_HANDLER": "quotes.throttling.exception_handler",
 }
 
 # The OpenAPI schema (Slice 5). The committed copy is docs/openapi.yaml; regenerate it with
