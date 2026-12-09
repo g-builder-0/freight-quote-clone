@@ -127,7 +127,16 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     # Slice 16: limits on the requests that write quotes or run the pricing engine for anyone.
     # The counts live in Django's default memory cache (see the README for what that means).
-    "DEFAULT_THROTTLE_RATES": {"quotes-write": "20/min", "previews": "120/min"},
+    # Slice 17: sign-in is limited per email and per client address, registration per address.
+    "DEFAULT_THROTTLE_RATES": {
+        "quotes-write": "20/min",
+        "previews": "120/min",
+        "login-email-minute": "5/min",
+        "login-email-hour": "30/hour",
+        "login-address-minute": "20/min",
+        "login-address-hour": "100/hour",
+        "register-address-hour": "10/hour",
+    },
     "EXCEPTION_HANDLER": "quotes.throttling.exception_handler",
 }
 

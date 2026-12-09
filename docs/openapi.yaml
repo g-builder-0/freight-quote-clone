@@ -32,6 +32,17 @@ paths:
           description: ''
         '400':
           description: Not accepted.
+        '429':
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              description: Whole seconds to wait before trying again (at least 1).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Too many attempts. Wait the number of seconds in Retry-After.
   /api/auth/logout/:
     post:
       operationId: auth_logout_create
@@ -90,6 +101,17 @@ paths:
           description: ''
         '400':
           description: Not accepted.
+        '429':
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              description: Whole seconds to wait before trying again (at least 1).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Too many attempts. Wait the number of seconds in Retry-After.
   /api/bookings/:
     get:
       operationId: bookings_list

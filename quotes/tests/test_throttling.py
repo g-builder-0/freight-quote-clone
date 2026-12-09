@@ -49,9 +49,11 @@ class ThrottleBase(SignedInAPITestCase):
         return self.clock
 
     def set_rates(self, writes, previews):
+        # Merged into the shipped rates, so the sign-in limits (Slice 17) stay defined.
+        current = project_settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]
         rates = {
             **settings.REST_FRAMEWORK,
-            "DEFAULT_THROTTLE_RATES": {"quotes-write": writes, "previews": previews},
+            "DEFAULT_THROTTLE_RATES": {**current, "quotes-write": writes, "previews": previews},
         }
         override = override_settings(REST_FRAMEWORK=rates)
         override.enable()
@@ -305,7 +307,6 @@ class UnlimitedEndpointsTests(ThrottleBase):
             ("get", "/api/quotes/999/"),
             ("post", "/api/quotes/999/bookings/"),
             ("post", "/api/bookings/999/cancel/"),
-            ("post", "/api/auth/login/"),
             ("post", "/api/auth/logout/"),
             ("post", "/api/carrier-updates/"),
         ]
@@ -330,7 +331,8 @@ class RatesFromSettingsTests(ThrottleBase):
 
     def test_the_rates_the_project_ships_with(self):
         rates = project_settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]
-        self.assertEqual(rates, {"quotes-write": "20/min", "previews": "120/min"})
+        self.assertEqual(rates["quotes-write"], "20/min")
+        self.assertEqual(rates["previews"], "120/min")
 
     def test_the_throttles_are_not_switched_off_for_tests(self):
         names = {c.__name__ for c in _throttle_classes()}
@@ -372,6 +374,9 @@ class SchemaTests(ThrottleBase):
             "/api/quote-requests/{id}/quotes/": "post",
             "/api/class-preview/": "post",
             "/api/price-preview/": "post",
+            # Slice 17: sign-in and registration are limited too.
+            "/api/auth/login/": "post",
+            "/api/auth/register/": "post",
         }
         for path, item in self.schema()["paths"].items():
             for method, operation in item.items():

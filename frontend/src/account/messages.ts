@@ -9,6 +9,19 @@ export const accountMessages = {
   needPassword: "Enter your password.",
 };
 
+// The 429 on sign-in and create account (Slice 17): the wait from the Retry-After header, in
+// seconds below two minutes and in minutes (rounded up) from there; null when it was unreadable.
+export function attemptsMessage(seconds: number | null): string {
+  let wait = "a moment";
+  if (seconds !== null) {
+    wait =
+      seconds >= 120
+        ? `${Math.ceil(seconds / 60)} minutes`
+        : `${seconds} ${seconds === 1 ? "second" : "seconds"}`;
+  }
+  return `Too many attempts. Try again in ${wait}.`;
+}
+
 function firstText(value: unknown): string | null {
   if (typeof value === "string") return value;
   if (Array.isArray(value) && typeof value[0] === "string") return value[0];

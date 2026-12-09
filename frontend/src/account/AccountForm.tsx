@@ -2,7 +2,13 @@ import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation } from "react-router";
 import type { SignInResult } from "../api/accountCalls";
 import { TextField } from "../components/Fields";
-import { accountMessages, mapAccountErrors, safeDestination, type AccountErrors } from "./messages";
+import {
+  accountMessages,
+  attemptsMessage,
+  mapAccountErrors,
+  safeDestination,
+  type AccountErrors,
+} from "./messages";
 import { useAccount } from "./useAccount";
 
 const NONE: AccountErrors = { email: null, password: null, general: null };
@@ -44,6 +50,9 @@ export default function AccountForm({ mode }: { mode: "sign-in" | "create" }) {
           ? mapped
           : { ...NONE, general: accountMessages.somethingWentWrong },
       );
+    } else if (result.kind === "throttled") {
+      // Typed values stay, the button stays usable, and nothing retries by itself.
+      setErrors({ ...NONE, general: attemptsMessage(result.seconds) });
     } else if (result.kind === "failed") {
       setErrors({ ...NONE, general: accountMessages.somethingWentWrong });
     }

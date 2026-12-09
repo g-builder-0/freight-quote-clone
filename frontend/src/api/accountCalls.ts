@@ -1,4 +1,5 @@
 import { client } from "./client";
+import { retryAfterSeconds } from "./createQuotes";
 
 export type Read = { kind: "signedIn"; email: string } | { kind: "signedOut" } | { kind: "failed" };
 
@@ -16,6 +17,7 @@ export async function readAccount(): Promise<Read> {
 export type SignInResult =
   | { kind: "ok"; email: string }
   | { kind: "invalid"; body: unknown } // the API answered 400; body is its error object
+  | { kind: "throttled"; seconds: number | null } // 429: too many attempts (Retry-After, if readable)
   | { kind: "failed" }; // anything else: network, 500
 
 // The API documents the 400 body loosely, so `error` is passed on as an unknown value.
@@ -30,6 +32,7 @@ async function send(
     if (response.status === 400) {
       return { kind: "invalid", body: error as unknown };
     }
+    if (response.status === 429) return { kind: "throttled", seconds: retryAfterSeconds(response) };
     return { kind: "failed" };
   } catch {
     return { kind: "failed" };

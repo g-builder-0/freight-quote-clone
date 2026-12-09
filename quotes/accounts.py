@@ -17,16 +17,22 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .signin import CsrfCheckedSession
+from .signin import CsrfCheckedSession, normalise_email
+from .throttling import (
+    RETRY_AFTER,
+    TOO_MANY_ATTEMPTS,
+    LoginAddressHourThrottle,
+    LoginAddressMinuteThrottle,
+    LoginEmailHourThrottle,
+    LoginEmailMinuteThrottle,
+    RegisterAddressHourThrottle,
+    attempts_message,
+)
 
 BACKEND = "django.contrib.auth.backends.ModelBackend"
 WRONG_SIGN_IN = "The email or password is not right."
 # The account the migration gives to quote requests that existed before accounts did.
 LEGACY_EMAIL = "legacy@example.invalid"
-
-
-def normalise_email(value: str) -> str:
-    return value.strip().lower()
 
 
 class RegisterSerializer(serializers.Serializer):
@@ -68,11 +74,19 @@ def _wrong_sign_in():
 class RegisterView(APIView):
     authentication_classes = [CsrfCheckedSession]
     permission_classes = [AllowAny]
+    # Slice 17: ten registrations an hour from one address, counted whether or not they work.
+    throttle_classes = [RegisterAddressHourThrottle]
+    throttle_message = staticmethod(attempts_message)
 
     @extend_schema(
         auth=[],  # open to everyone; the CSRF token is the only check
         request=RegisterSerializer,
-        responses={201: EmailResponseSerializer, 400: OpenApiResponse(description="Not accepted.")},
+        responses={
+            201: EmailResponseSerializer,
+            400: OpenApiResponse(description="Not accepted."),
+            429: TOO_MANY_ATTEMPTS,
+        },
+        parameters=[RETRY_AFTER],
     )
     def post(self, request):
         """Create an account and sign in. Body: {"email", "password"}."""
@@ -89,11 +103,25 @@ class RegisterView(APIView):
 class LoginView(APIView):
     authentication_classes = [CsrfCheckedSession]
     permission_classes = [AllowAny]
+    # Slice 17: per address and per email, a minute and an hour each. Every attempt counts, and
+    # the limits are checked before the password, so a limited caller learns nothing about it.
+    throttle_classes = [
+        LoginAddressMinuteThrottle,
+        LoginAddressHourThrottle,
+        LoginEmailMinuteThrottle,
+        LoginEmailHourThrottle,
+    ]
+    throttle_message = staticmethod(attempts_message)
 
     @extend_schema(
         auth=[],
         request=SignInBodySerializer,
-        responses={200: EmailResponseSerializer, 400: OpenApiResponse(description="Not accepted.")},
+        responses={
+            200: EmailResponseSerializer,
+            400: OpenApiResponse(description="Not accepted."),
+            429: TOO_MANY_ATTEMPTS,
+        },
+        parameters=[RETRY_AFTER],
     )
     def post(self, request):
         """Sign in. Body: {"email", "password"}. One message for every failure, so the answer does

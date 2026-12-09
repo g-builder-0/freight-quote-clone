@@ -1,9 +1,9 @@
 """Slice 8 cases 1 to 5 and 11: create an account, sign in, sign out, who am I, and CSRF."""
 
 from django.contrib.auth import get_user_model
-from rest_framework.test import APIClient, APITestCase
+from rest_framework.test import APIClient
 
-from quotes.tests.accounts_helpers import GOOD_PASSWORD, make_user
+from quotes.tests.accounts_helpers import GOOD_PASSWORD, CacheClearingAPITestCase, make_user
 
 REGISTER = "/api/auth/register/"
 LOGIN = "/api/auth/login/"
@@ -17,7 +17,7 @@ def users():
     return get_user_model().objects
 
 
-class RegisterTests(APITestCase):
+class RegisterTests(CacheClearingAPITestCase):
     def register(self, email="anne@example.com", password=GOOD_PASSWORD):
         return self.client.post(REGISTER, {"email": email, "password": password}, format="json")
 
@@ -91,7 +91,7 @@ class RegisterTests(APITestCase):
         self.assertEqual(response.status_code, 400)
 
 
-class LoginTests(APITestCase):
+class LoginTests(CacheClearingAPITestCase):
     def setUp(self):
         make_user("anne@example.com")
 
@@ -128,7 +128,7 @@ class LoginTests(APITestCase):
         self.assertEqual(self.login(email="gone@example.com").status_code, 400)
 
 
-class LogoutAndMeTests(APITestCase):
+class LogoutAndMeTests(CacheClearingAPITestCase):
     def test_case_5_me_is_401_when_signed_out(self):
         response = self.client.get(ME)
         self.assertEqual(response.status_code, 401)
@@ -152,7 +152,7 @@ class LogoutAndMeTests(APITestCase):
         self.assertEqual(self.client.post(LOGOUT).status_code, 204)
 
 
-class CsrfTests(APITestCase):
+class CsrfTests(CacheClearingAPITestCase):
     """The test client skips the CSRF check unless asked, so these ask."""
 
     def setUp(self):

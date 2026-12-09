@@ -37,3 +37,9 @@ class SignInRequired(BasePermission):
         if request.user and request.user.is_authenticated:
             return True
         raise NotAuthenticated(SIGN_IN_MESSAGE)
+
+
+def normalise_email(value: str) -> str:
+    """The one rule for comparing emails: trimmed and lower-cased. The account lookup and the
+    sign-in limits (Slice 17) both use it, so they can never disagree about who is who."""
+    return value.strip().lower()

@@ -17,6 +17,15 @@ def make_user(email: str = DEFAULT_EMAIL, password: str = GOOD_PASSWORD):
     return user
 
 
+class CacheClearingAPITestCase(APITestCase):
+    """For tests of the account endpoints, which are limited (Slice 17): each test starts with an
+    empty cache so one test's attempts never count against the next one's."""
+
+    def _pre_setup(self):
+        super()._pre_setup()
+        cache.clear()
+
+
 class SignedInAPITestCase(APITestCase):
     """An API test case whose client is already signed in as the default shipper.
 
