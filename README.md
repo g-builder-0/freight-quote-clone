@@ -157,6 +157,9 @@ These are the same commands as in the "Definition of done" in CLAUDE.md, so pass
 
 What it does not do: it deploys nothing; it runs on Linux only, while the project is developed on Windows; GitHub does not stop a merge when it fails (that needs a branch-protection setting, which is not part of the repository); and the back-end suite takes about 15 minutes. The workflow sets a throwaway `SECRET_KEY` because settings have no default and `.env` is not in the repository; it is not a secret. A test (`quotes/tests/test_ci_workflow.py`) checks that the workflow still runs every command above, with every action pinned to an exact commit, but only a real run shows that GitHub accepts the file.
 
+## How the back-end tests are made fast (Slice 19)
+Django hashes passwords slowly on purpose (PBKDF2, 1,200,000 rounds, 0.77 seconds each here), and nearly every test builds a signed-in shipper, so the 769 tests used to take about 13 minutes, nearly all of it hashing. `python manage.py test` now uses a test runner (`freight_quote_clone/test_runner.py`, named in `TEST_RUNNER`) that switches to a fast MD5 hasher for the run only, and the suite takes about 25 seconds. No flag is needed. `settings.py` sets no hasher, so the running app keeps Django's default, and `quotes/tests/test_password_hashing.py` fails if that changes; four more tests there run the real hasher end to end through the real endpoints (registering, signing in with the right and a wrong password, an unknown email, an unusable password, and an older hash being replaced by a current one). What this does not cover: the other tests do not run the production hasher, and the speed-up has only been measured with a single process (not with `--parallel`).
+
 ## Known simplifications (on purpose)
 - Tariffs are invented and illustrative (3 carriers, 5 weight breaks), not real carrier rates.
 - Zone factor is 1.00 + 0.10 per difference in the first ZIP digit.

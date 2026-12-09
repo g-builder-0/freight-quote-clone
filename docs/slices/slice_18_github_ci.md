@@ -1,6 +1,6 @@
 # Slice 18: Continuous integration on GitHub
 
-Status: Built (2026-12-09); awaiting Graham's approval of the commit, then the first real run on GitHub. Requested by Graham ("let's add CI as the next slice", after asking why the project's checks should run on GitHub's machines rather than in a session of the agent's own).
+Status: Done (2026-12-09). Commit 23d5124 was pushed; its first run failed one time-zone-dependent front-end test, fixed in 0bf4a16 (D-087); that run (48380750011) passed both jobs, back end in 4m57s and front end in 45s. Requested by Graham ("let's add CI as the next slice", after asking why the project's checks should run on GitHub's machines rather than in a session of the agent's own).
 
 ## Goal
 Every push to `master` and every pull request runs the project's full checks on a clean GitHub machine, so "does it pass from a fresh clone" is answered automatically and shown on the commit. This replaces the manual clean-clone step in CLAUDE.md section 4. No application code changes.

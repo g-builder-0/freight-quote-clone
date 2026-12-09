@@ -167,3 +167,7 @@ SPECTACULAR_SETTINGS = {
 CARRIER_WEBHOOK_SECRETS = parse_secrets(config("CARRIER_WEBHOOK_SECRETS", default=""))
 # How far a request's timestamp may be from our clock, in seconds, before it is refused.
 CARRIER_WEBHOOK_TOLERANCE_SECONDS = 300
+
+# Slice 19: `manage.py test` uses a fast password hasher for the run only (real use keeps Django's
+# default). PASSWORD_HASHERS must stay unset here; quotes/tests/test_password_hashing.py checks it.
+TEST_RUNNER = "freight_quote_clone.test_runner.FastPasswordTestRunner"
