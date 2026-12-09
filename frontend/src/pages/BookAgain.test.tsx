@@ -34,6 +34,7 @@ function row(id: number, overrides: Record<string, unknown> = {}) {
     pickup_date: "2026-11-30",
     origin: { city: "Allen", state: "TX" },
     destination: { city: "Chicago", state: "IL" },
+    items: [{ unit_type: "pallet", quantity: 1, weight_lb: 1000 }],
     ...overrides,
   };
 }

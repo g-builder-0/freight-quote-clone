@@ -1488,3 +1488,28 @@ button.secondary.choice[aria-pressed="true"]:hover:not(:disabled) {
   background: var(--blue);
   color: #ffffff;
 }
+
+/* ---- Slice 21: Book button on a quote card, ZIP codes under the route ends ---- */
+.quote-item {
+  margin-bottom: var(--row-padding);
+}
+
+.quote-item .quote-card {
+  margin-bottom: 0;
+}
+
+.quote-item .book-quick {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.route-city {
+  display: block;
+}
+
+.route-zip {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: var(--weight-normal);
+}

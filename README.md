@@ -166,6 +166,12 @@ Django hashes passwords slowly on purpose (PBKDF2, 1,200,000 rounds, 0.77 second
 - **Status colours.** On My shipments every status has its own colour pair (booked blue, picked up amber, in transit purple, delivered green, cancelled grey), each at least 4.5 to 1 contrast; a test checks this.
 - Limitation: the pickup buttons offer two dates only, and holidays are not treated as non-business days.
 
+## Quote cards and shipment rows (Slice 21)
+- **Book button.** Each quote card that can be booked has a "Book" button beside it (named for the quote, for example "Book Mid, $221.76") that goes straight to the booking page. Pressing the card itself still opens the details pop-up. Cards that cannot be booked show their reason and have no button.
+- **Route shown once.** The quotes page and the booking page show each end's city, state and ZIP code on the truck line. The full sentence ("Allen, TX 75002 to Dallas, TX 75201") is kept for screen readers only.
+- **Items on My shipments.** Each row says what was shipped ("1 pallet, 1000 lb"). Each row of `GET /api/bookings/` has a new `items` list (type, quantity, weight of one unit) for this; the quotes page and My shipments write it with the same function.
+- Limitation: the Book button always goes to the booking page; the details pop-up is still the only place to see the price breakdown first.
+
 ## Known simplifications (on purpose)
 - Tariffs are invented and illustrative (3 carriers, 5 weight breaks), not real carrier rates.
 - Zone factor is 1.00 + 0.10 per difference in the first ZIP digit.

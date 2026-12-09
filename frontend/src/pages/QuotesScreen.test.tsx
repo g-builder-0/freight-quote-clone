@@ -45,7 +45,14 @@ function open(quotes: unknown[] = NEWEST_SET, request: unknown = DISPLAY_REQUEST
   );
 }
 
-const card = (name: RegExp) => screen.findByRole("button", { name });
+// The card itself, not the Book button beside it (Slice 21): its name also holds the carrier.
+const card = async (name: RegExp) => {
+  const found = (await screen.findAllByRole("button", { name })).find((b) =>
+    b.classList.contains("quote-card"),
+  );
+  if (!found) throw new Error(`No quote card matches ${name}`);
+  return found;
+};
 
 // 1
 test("opening the screen reads the request and its quotes and creates nothing", async () => {
@@ -74,15 +81,15 @@ test("quotes are grouped by delivery date, earliest first, with the carrier, tot
   expect(dates).toEqual(["Tue Nov 17", "Wed Nov 18"]);
 
   const tuesday = screen.getByRole("region", { name: "Tue Nov 17" });
-  const names = within(tuesday)
-    .getAllByRole("button")
-    .map((b) => b.textContent ?? "");
+  const names = Array.from(tuesday.querySelectorAll("button.quote-card")).map(
+    (b) => b.textContent ?? "",
+  );
   expect(names.length).toBe(2);
   expect(names[0]).toMatch(/Mid.*\$221\.76.*1 day.*Expires in 7 days/);
   expect(names[1]).toMatch(/Fast and Pricey.*\$264\.60.*1 day.*Expires in 7 days/);
 
   const wednesday = screen.getByRole("region", { name: "Wed Nov 18" });
-  expect(within(wednesday).getByRole("button").textContent).toMatch(
+  expect(wednesday.querySelector("button.quote-card")?.textContent).toMatch(
     /Cheap and Slow.*\$188\.16.*2 days.*Expires in 7 days/,
   );
 });
@@ -333,7 +340,7 @@ test("a fee the shipper asked for never shows 'Added because', even if the API s
 });
 
 // Slice 7: badges, logo, route graphic and skeleton on the real screen.
-test("cards show badges and carrier logos; the route graphic repeats the cities", async () => {
+test("cards show badges and carrier logos; the route graphic draws both ends", async () => {
   open();
   await screen.findByRole("region", { name: "Your shipment" });
   const cheap = await card(/Cheap and Slow/);

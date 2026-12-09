@@ -101,6 +101,19 @@ test("the summary shows the quote, the route, the pickup and the items, and noth
   expect(text).not.toMatch(/Line-haul|Fuel|100 Main St/);
 });
 
+// Slice 21, case 10
+test("the route is on screen once: both ends with their ZIP codes; the sentence is for screen readers", async () => {
+  open();
+  const summary = await screen.findByRole("region", { name: "Your quote" });
+  const line = summary.querySelector(".route-line");
+  expect(line?.textContent).toContain("Allen, TX");
+  expect(line?.textContent).toContain("75002");
+  expect(line?.textContent).toContain("Dallas, TX");
+  expect(line?.textContent).toContain("75201");
+  const sentence = within(summary).getByText("Allen, TX 75002 to Dallas, TX 75201");
+  expect(sentence.className).toContain("sr-only");
+});
+
 test("the summary says 'Expires today' on the day the quote expires", async () => {
   open({ [QUOTE]: () => json({ ...MID_QUOTE, expires_at: "2026-11-12T23:30:00Z" }) });
   const summary = await screen.findByRole("region", { name: "Your quote" });

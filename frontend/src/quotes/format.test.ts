@@ -1,7 +1,7 @@
 // Slice 20: how a quote's expiry is written (docs/slices/slice_20_everyday_ui_touches.md, case 8).
 // Every date here is built from local clock parts, so the test means the same in any time zone.
 import { expect, test } from "vitest";
-import { expiryShort } from "./format";
+import { expiryShort, itemsSummary } from "./format";
 
 // A moment on the shipper's own clock, as the text the API sends (an instant).
 const at = (year: number, month: number, day: number, hour = 12, minute = 0) =>
@@ -39,4 +39,20 @@ test("a daylight-saving change between the two days does not change the count", 
 
 test("a day that has already passed is 'Expired' with its date", () => {
   expect(expiryShort(at(2026, 11, 10, 12), NOW)).toBe("Expired Nov 10");
+});
+
+// Slice 21, case 5: the same words for a quote request and for a row of My shipments.
+test("items are written as counts by type and the total weight", () => {
+  expect(itemsSummary([{ unit_type: "pallet", quantity: 1, weight_lb: 1000 }])).toBe(
+    "1 pallet, 1000 lb",
+  );
+  expect(
+    itemsSummary([
+      { unit_type: "pallet", quantity: 1, weight_lb: 1200 },
+      { unit_type: "crate", quantity: 2, weight_lb: 100 },
+    ]),
+  ).toBe("1 pallet, 2 crates, 1400 lb");
+  expect(itemsSummary([{ unit_type: "pallet", quantity: 2, weight_lb: 150 }])).toBe(
+    "2 pallets, 300 lb",
+  );
 });

@@ -15,7 +15,7 @@ import {
 } from "../api/shipmentReads";
 import Skeleton from "../components/Skeleton";
 import { statusLabel } from "../confirmation/format";
-import { dayLabel, money } from "../quotes/format";
+import { dayLabel, itemsSummary, money } from "../quotes/format";
 import { shipmentCount, shipmentMessages } from "../shipments/messages";
 
 // A page number from the address: a whole number from 1; anything else is page 1.
@@ -314,6 +314,7 @@ function ShipmentRow({
         </span>
         <span className="shipment-meta">
           <span>{shipment.carrier.name}</span>
+          <span>{itemsSummary(shipment.items)}</span>
           <span>Pickup {dayLabel(shipment.pickup_date)}</span>
           <span>{bookedOn(shipment.booked_at)}</span>
         </span>

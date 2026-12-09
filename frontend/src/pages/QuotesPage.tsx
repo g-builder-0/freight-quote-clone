@@ -106,9 +106,9 @@ function QuotesList({
         <h1>Your quotes</h1>
         <section className="summary" aria-label="Your shipment">
           <RouteLine request={request} />
-          <p>{routeSummary(request)}</p>
+          <p className="sr-only">{routeSummary(request)}</p>
           <p>Pickup {dayLabel(request.pickup_date)}</p>
-          <p>{itemsSummary(request)}</p>
+          <p>{itemsSummary(request.handling_units)}</p>
           <button type="button" className="secondary" onClick={onChangeShipment}>
             Change shipment
           </button>
@@ -119,45 +119,57 @@ function QuotesList({
           <section key={group.date} className="date-column" aria-labelledby={`d-${group.date}`}>
             <h2 id={`d-${group.date}`}>{dayLabel(group.date)}</h2>
             {group.quotes.map((quote) => (
-              <button
-                key={quote.id}
-                type="button"
-                className={quote.bookable ? "quote-card" : "quote-card dimmed"}
-                onClick={(event) => {
-                  opener.current = event.currentTarget;
-                  setOpen(quote);
-                }}
-              >
-                <span className="carrier">
-                  <CarrierLogo name={carrierName(quote)} />
-                  {carrierName(quote)}
-                </span>
-                <span className="total-price">{money(quote.total)}</span>
-                <span className="transit">{days(quote.transit_days)}</span>
-                {quote.bookable ? (
-                  <span
-                    className={
-                      expiryShort(quote.expires_at, now) === "Expires today" ? "expiry soon" : "expiry"
-                    }
+              <div key={quote.id} className="quote-item">
+                <button
+                  type="button"
+                  className={quote.bookable ? "quote-card" : "quote-card dimmed"}
+                  onClick={(event) => {
+                    opener.current = event.currentTarget;
+                    setOpen(quote);
+                  }}
+                >
+                  <span className="carrier">
+                    <CarrierLogo name={carrierName(quote)} />
+                    {carrierName(quote)}
+                  </span>
+                  <span className="total-price">{money(quote.total)}</span>
+                  <span className="transit">{days(quote.transit_days)}</span>
+                  {quote.bookable ? (
+                    <span
+                      className={
+                        expiryShort(quote.expires_at, now) === "Expires today" ? "expiry soon" : "expiry"
+                      }
+                    >
+                      {expiryShort(quote.expires_at, now)}
+                    </span>
+                  ) : (
+                    <span className="reason">{quote.not_bookable_reason}</span>
+                  )}
+                  {badges.has(quote.id) && (
+                    <span className="badges">
+                      {badges.get(quote.id)?.map((badge) => (
+                        <span
+                          key={badge}
+                          className={badge === "Fastest" ? "badge fastest" : "badge lowest"}
+                        >
+                          {badge}
+                        </span>
+                      ))}
+                    </span>
+                  )}
+              
+                </button>
+                {quote.bookable && (
+                  <button
+                    type="button"
+                    className="book-quick"
+                    aria-label={`Book ${carrierName(quote)}, ${money(quote.total)}`}
+                    onClick={() => navigate(`/quotes/${quote.id}/book`)}
                   >
-                    {expiryShort(quote.expires_at, now)}
-                  </span>
-                ) : (
-                  <span className="reason">{quote.not_bookable_reason}</span>
+                    Book
+                  </button>
                 )}
-                {badges.has(quote.id) && (
-                  <span className="badges">
-                    {badges.get(quote.id)?.map((badge) => (
-                      <span
-                        key={badge}
-                        className={badge === "Fastest" ? "badge fastest" : "badge lowest"}
-                      >
-                        {badge}
-                      </span>
-                    ))}
-                  </span>
-                )}
-              </button>
+              </div>
             ))}
           </section>
         ))}

@@ -103,9 +103,9 @@ function Summary({ quote, request }: { quote: Quote; request: SavedRequest }) {
       </p>
       {quote.bookable && <p>{expiryShort(quote.expires_at, now)}</p>}
       <RouteLine request={request} />
-      <p>{routeSummary(request)}</p>
+      <p className="sr-only">{routeSummary(request)}</p>
       <p>Pickup {dayLabel(request.pickup_date)}</p>
-      <p>{itemsSummary(request)}</p>
+      <p>{itemsSummary(request.handling_units)}</p>
     </section>
   );
 }

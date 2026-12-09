@@ -268,6 +268,14 @@ class BookingPlaceSerializer(serializers.Serializer):
     state = serializers.CharField()
 
 
+class BookingItemSerializer(serializers.Serializer):
+    """One handling unit on a list row (Slice 21): enough to write "1 pallet, 1000 lb"."""
+
+    unit_type = serializers.CharField()
+    quantity = serializers.IntegerField()
+    weight_lb = serializers.IntegerField(help_text="The weight of one unit.")
+
+
 class BookingSummarySerializer(serializers.ModelSerializer):
     """One row of the shipper's list of bookings (Slice 9): what a row shows and nothing private.
 
@@ -288,6 +296,9 @@ class BookingSummarySerializer(serializers.ModelSerializer):
     pickup_date = serializers.DateField(source="quote.quote_request.pickup_date", read_only=True)
     origin = serializers.SerializerMethodField()
     destination = serializers.SerializerMethodField()
+    items = BookingItemSerializer(
+        source="quote.quote_request.handling_units", many=True, read_only=True
+    )
 
     class Meta:
         model = Booking
@@ -302,6 +313,7 @@ class BookingSummarySerializer(serializers.ModelSerializer):
             "pickup_date",
             "origin",
             "destination",
+            "items",
         ]
         read_only_fields = fields
 

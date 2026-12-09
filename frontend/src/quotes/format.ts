@@ -78,10 +78,14 @@ const UNIT_WORDS: Record<string, string> = {
 
 // "2 pallets, 1 crate, 400 lb": counts by type (first appearance first); the weight is each
 // unit's weight times its quantity (the API stores the weight of one unit).
-export function itemsSummary(request: SavedRequest): string {
+// One line of freight, as the quotes page and My shipments both write it (Slice 21, D-103).
+// `weight_lb` is the weight of one unit.
+export type ItemLine = { unit_type: string; quantity: number; weight_lb: number };
+
+export function itemsSummary(items: readonly ItemLine[]): string {
   const counts = new Map<string, number>();
   let weight = 0;
-  for (const unit of request.handling_units) {
+  for (const unit of items) {
     counts.set(unit.unit_type, (counts.get(unit.unit_type) ?? 0) + unit.quantity);
     weight += unit.quantity * unit.weight_lb;
   }

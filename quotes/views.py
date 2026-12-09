@@ -266,8 +266,10 @@ class BookingViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
     def get_queryset(self):
         queryset = super().get_queryset().filter(quote__quote_request__owner=self.request.user)
         if self.action == "list":
-            # A row needs the quote's request (route, pickup date) but not the events.
-            queryset = queryset.select_related("quote__quote_request").prefetch_related(None)
+            # A row needs the quote's request (route, pickup date, items) but not the events.
+            queryset = queryset.select_related("quote__quote_request").prefetch_related(
+                "quote__quote_request__handling_units"
+            )
         return queryset
 
     def filter_queryset(self, queryset):

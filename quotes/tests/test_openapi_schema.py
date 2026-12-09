@@ -620,11 +620,14 @@ class Slice9BookingListSchemaTests(SignedInAPITestCase):
                 "pickup_date",
                 "origin",
                 "destination",
+                "items",  # Slice 21
             },
         )
         self.assertEqual(
             set(resolve(schema, row["properties"]["origin"])["properties"]), {"city", "state"}
         )
+        item = resolve(schema, row["properties"]["items"]["items"])
+        self.assertEqual(set(item["properties"]), {"unit_type", "quantity", "weight_lb"})
         self.assertEqual(
             set(resolve(schema, row["properties"]["carrier"])["properties"]), {"code", "name"}
         )

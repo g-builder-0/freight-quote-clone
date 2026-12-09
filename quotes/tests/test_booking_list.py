@@ -11,7 +11,7 @@ from quotes.contacts import clean_contact
 from quotes.models import BookingStatus
 from quotes.services import create_quotes
 from quotes.tests.accounts_helpers import SignedInAPITestCase, make_user
-from quotes.tests.quote_helpers import NOW, make_request
+from quotes.tests.quote_helpers import NOW, make_request, unit_fields
 from quotes.tests.test_booking_api import AT_0930, DANA, MARCUS
 
 URL = "/api/bookings/"
@@ -27,6 +27,7 @@ SUMMARY_FIELDS = {
     "pickup_date",
     "origin",
     "destination",
+    "items",
 }
 
 
@@ -102,6 +103,33 @@ class BookingListTests(SignedInAPITestCase):
         self.assertEqual(row["origin"], {"city": "Allen", "state": "TX"})
         self.assertEqual(row["destination"], {"city": "Dallas", "state": "TX"})
         self.assertTrue(row["booked_at"].startswith("2026-11-25T"))
+
+    def test_slice_21_case_1_items_lists_the_units_with_type_quantity_and_weight_each(self):
+        book(self.anne, units=[unit_fields(unit_type="pallet", quantity=1, weight_lb=1000)])
+        row = self.client.get(URL).json()["results"][0]
+        self.assertEqual(row["items"], [{"unit_type": "pallet", "quantity": 1, "weight_lb": 1000}])
+
+    def test_slice_21_case_2_two_units_give_two_entries_and_nothing_private(self):
+        book(
+            self.anne,
+            units=[
+                unit_fields(unit_type="pallet", quantity=1, weight_lb=1200),
+                unit_fields(
+                    unit_type="crate", quantity=2, weight_lb=100, commodity_description="Secret"
+                ),
+            ],
+        )
+        book(self.ben, minutes=1, units=[unit_fields(unit_type="drum", quantity=9, weight_lb=5)])
+        row = self.client.get(URL).json()["results"][0]
+        self.assertEqual(len(self.client.get(URL).json()["results"]), 1)
+        self.assertCountEqual(
+            row["items"],
+            [
+                {"unit_type": "pallet", "quantity": 1, "weight_lb": 1200},
+                {"unit_type": "crate", "quantity": 2, "weight_lb": 100},
+            ],
+        )
+        self.assertNotIn("Secret", str(row))
 
     def test_case_3_the_row_has_no_contacts_events_or_bill_of_lading(self):
         book(self.anne)

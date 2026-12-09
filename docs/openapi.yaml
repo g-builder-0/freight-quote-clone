@@ -1427,6 +1427,22 @@ components:
       required:
       - code
       - name
+    BookingItem:
+      type: object
+      description: 'One handling unit on a list row (Slice 21): enough to write "1
+        pallet, 1000 lb".'
+      properties:
+        unit_type:
+          type: string
+        quantity:
+          type: integer
+        weight_lb:
+          type: integer
+          description: The weight of one unit.
+      required:
+      - quantity
+      - unit_type
+      - weight_lb
     BookingPlace:
       type: object
       description: 'One end of a booking''s route on a list row: city and two-letter
@@ -1501,6 +1517,11 @@ components:
           allOf:
           - $ref: '#/components/schemas/BookingPlace'
           readOnly: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BookingItem'
+          readOnly: true
       required:
       - booked_at
       - booking_number
@@ -1508,6 +1529,7 @@ components:
       - confirmation_total
       - destination
       - id
+      - items
       - origin
       - pickup_date
       - quote_request

@@ -563,6 +563,13 @@ export interface components {
             code: string;
             name: string;
         };
+        /** @description One handling unit on a list row (Slice 21): enough to write "1 pallet, 1000 lb". */
+        BookingItem: {
+            unit_type: string;
+            quantity: number;
+            /** @description The weight of one unit. */
+            weight_lb: number;
+        };
         /** @description One end of a booking's route on a list row: city and two-letter state. */
         BookingPlace: {
             city: string;
@@ -598,6 +605,7 @@ export interface components {
             readonly pickup_date: string;
             readonly origin: components["schemas"]["BookingPlace"];
             readonly destination: components["schemas"]["BookingPlace"];
+            readonly items: components["schemas"]["BookingItem"][];
         };
         /** @description The body of `POST /api/bookings/{id}/cancel/`. */
         CancelBody: {

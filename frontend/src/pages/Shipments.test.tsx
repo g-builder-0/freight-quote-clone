@@ -28,6 +28,7 @@ function row(id: number, overrides: Record<string, unknown> = {}) {
     pickup_date: "2026-11-30",
     origin: { city: "Allen", state: "TX" },
     destination: { city: "Dallas", state: "TX" },
+    items: [{ unit_type: "pallet", quantity: 1, weight_lb: 1000 }],
     ...overrides,
   };
 }
@@ -46,6 +47,28 @@ function open(routes: Record<string, Handler>, entry = "/shipments") {
 
 const lists = (api: ReturnType<typeof fakeApi>) =>
   api.calls.filter((c) => `${c.method} ${c.path}` === LIST);
+
+// Slice 21, case 6
+test("each row shows its items in the same words as the quotes page", async () => {
+  open({
+    "GET /api/limits/": () => json(limitsBody),
+    [LIST]: () =>
+      json(
+        page([
+          row(1),
+          row(2, {
+            items: [
+              { unit_type: "pallet", quantity: 1, weight_lb: 1200 },
+              { unit_type: "crate", quantity: 2, weight_lb: 100 },
+            ],
+          }),
+        ]),
+      ),
+  });
+  await screen.findByText("BK-000001");
+  expect(screen.getByText("1 pallet, 1000 lb")).toBeTruthy();
+  expect(screen.getByText("1 pallet, 2 crates, 1400 lb")).toBeTruthy();
+});
 
 // Case 11
 test("the header has a My shipments link that opens the list", async () => {
