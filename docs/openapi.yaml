@@ -560,6 +560,27 @@ paths:
               schema:
                 $ref: '#/components/schemas/Limits'
           description: ''
+  /api/pickup-dates/:
+    get:
+      operationId: pickup_dates_retrieve
+      description: |-
+        GET: the next pickup dates the quote rules accept, for the form's one-click choices
+        (Slice 20).
+
+        Holds no rule of its own: today comes from the function the quote validation uses and the
+        dates from `pickup.suggested_pickup_dates`, so the answer cannot disagree with the rules.
+      tags:
+      - pickup-dates
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickupDates'
+          description: ''
   /api/price-preview/:
     post:
       operationId: price_preview_create
@@ -1886,6 +1907,18 @@ components:
         email:
           type: string
           format: email
+    PickupDates:
+      type: object
+      description: 'The response of `GET /api/pickup-dates/`: the next pickup dates
+        the quote rules accept.'
+      properties:
+        dates:
+          type: array
+          items:
+            type: string
+            format: date
+      required:
+      - dates
     PricePreview:
       type: object
       description: |-

@@ -94,7 +94,7 @@ test("the summary shows the quote, the route, the pickup and the items, and noth
   expect(text).toContain("Mid");
   expect(text).toContain("$221.76");
   expect(text).toContain("Delivery Tue Nov 17 (1 day)");
-  expect(text).toContain("Expires Nov 19");
+  expect(text).toContain("Expires in 7 days");
   expect(text).toContain("Allen, TX 75002 to Dallas, TX 75201");
   expect(text).toContain("Pickup Mon Nov 16");
   expect(text).toContain("1 pallet, 200 lb");

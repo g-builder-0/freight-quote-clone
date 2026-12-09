@@ -31,6 +31,15 @@ def validate_pickup_date(pickup_date: date, today: date) -> None:
         raise PickupDateError("Pickup date must be a business day (Monday to Friday).")
 
 
+# How many pickup dates the quote form offers as one-click choices (Slice 20, D-095).
+SUGGESTED_PICKUP_COUNT = 2
+
+
+def suggested_pickup_dates(today: date, count: int = SUGGESTED_PICKUP_COUNT) -> list[date]:
+    """The first `count` dates `validate_pickup_date` accepts: business days after `today`."""
+    return [add_business_days(today, n) for n in range(1, count + 1)]
+
+
 def add_business_days(start: date, days: int) -> date:
     """Return the date that is `days` business days after `start` (`start` itself is day 0).
 

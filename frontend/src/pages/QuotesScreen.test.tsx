@@ -78,12 +78,12 @@ test("quotes are grouped by delivery date, earliest first, with the carrier, tot
     .getAllByRole("button")
     .map((b) => b.textContent ?? "");
   expect(names.length).toBe(2);
-  expect(names[0]).toMatch(/Mid.*\$221\.76.*1 day.*Expires Nov 19/);
-  expect(names[1]).toMatch(/Fast and Pricey.*\$264\.60.*1 day.*Expires Nov 19/);
+  expect(names[0]).toMatch(/Mid.*\$221\.76.*1 day.*Expires in 7 days/);
+  expect(names[1]).toMatch(/Fast and Pricey.*\$264\.60.*1 day.*Expires in 7 days/);
 
   const wednesday = screen.getByRole("region", { name: "Wed Nov 18" });
   expect(within(wednesday).getByRole("button").textContent).toMatch(
-    /Cheap and Slow.*\$188\.16.*2 days.*Expires Nov 19/,
+    /Cheap and Slow.*\$188\.16.*2 days.*Expires in 7 days/,
   );
 });
 
@@ -173,7 +173,7 @@ test("the card gives the expiry date, 'today' on the day, and the pop-up gives t
   expect(todayCard.textContent).toContain("Expires today");
   expect(todayCard.textContent).not.toMatch(/PM|:30/);
   const other = await card(/Cheap and Slow/);
-  expect(other.textContent).toContain("Expires Nov 19");
+  expect(other.textContent).toContain("Expires in 7 days");
   fireEvent.click(todayCard);
   const dialog = await screen.findByRole("dialog");
   expect(dialog.textContent).toContain("Expires Nov 12, 5:30 PM CST");

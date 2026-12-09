@@ -160,6 +160,12 @@ What it does not do: it deploys nothing; it runs on Linux only, while the projec
 ## How the back-end tests are made fast (Slice 19)
 Django hashes passwords slowly on purpose (PBKDF2, 1,200,000 rounds, 0.77 seconds each here), and nearly every test builds a signed-in shipper, so the 769 tests used to take about 13 minutes, nearly all of it hashing. `python manage.py test` now uses a test runner (`freight_quote_clone/test_runner.py`, named in `TEST_RUNNER`) that switches to a fast MD5 hasher for the run only, and the suite takes about 25 seconds. No flag is needed. `settings.py` sets no hasher, so the running app keeps Django's default, and `quotes/tests/test_password_hashing.py` fails if that changes; four more tests there run the real hasher end to end through the real endpoints (registering, signing in with the right and a wrong password, an unknown email, an unusable password, and an older hash being replaced by a current one). What this does not cover: the other tests do not run the production hasher, and the speed-up has only been measured with a single process (not with `--parallel`).
 
+## Everyday touches (Slice 20)
+- **Quick pickup dates.** Under the Pickup date box on the first page of the quote form, two buttons offer the next two business days ("Next business day: Thu Dec 10" and "Fri Dec 11"). Pressing one fills the box; typing any other date still works. The dates come from `GET /api/pickup-dates/`, so the business-day rule (Monday to Friday, after today on the Chicago clock) lives only in the API. If the API cannot be reached, the buttons are simply not shown.
+- **Expiry wording.** Quote cards and the booking summary say "Expires today", "Expires tomorrow" or "Expires in N days" (calendar days on the shipper's clock); the details pop-up still gives the exact date and time.
+- **Status colours.** On My shipments every status has its own colour pair (booked blue, picked up amber, in transit purple, delivered green, cancelled grey), each at least 4.5 to 1 contrast; a test checks this.
+- Limitation: the pickup buttons offer two dates only, and holidays are not treated as non-business days.
+
 ## Known simplifications (on purpose)
 - Tariffs are invented and illustrative (3 carriers, 5 weight breaks), not real carrier rates.
 - Zone factor is 1.00 + 0.10 per difference in the first ZIP digit.

@@ -10,17 +10,29 @@ export function dayLabel(isoDate: string): string {
   return `${DAYS[weekday]} ${MONTHS[month - 1]} ${day}`;
 }
 
-const sameLocalDay = (a: Date, b: Date) =>
-  a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+// Whole calendar days from `now`'s date to `when`'s date on the shipper's own clock. Built from
+// the date parts, not from milliseconds between the two, so a 23- or 25-hour day (a clock change)
+// cannot shift the count.
+function calendarDaysUntil(when: Date, now: Date): number {
+  const from = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const to = Date.UTC(when.getFullYear(), when.getMonth(), when.getDate());
+  return Math.round((to - from) / 86_400_000);
+}
 
 // An instant shown on the shipper's own clock: "Nov 19".
 function localDate(when: Date): string {
   return `${MONTHS[when.getMonth()]} ${when.getDate()}`;
 }
 
+// "Expires today", "Expires tomorrow", "Expires in 3 days" (Slice 20, D-097); the exact date and
+// time are in the details pop-up (`expiryLong`).
 export function expiryShort(expiresAt: string, now: Date): string {
   const when = new Date(expiresAt);
-  return sameLocalDay(when, now) ? "Expires today" : `Expires ${localDate(when)}`;
+  const left = calendarDaysUntil(when, now);
+  if (left < 0) return `Expired ${localDate(when)}`;
+  if (left === 0) return "Expires today";
+  if (left === 1) return "Expires tomorrow";
+  return `Expires in ${left} days`;
 }
 
 // "Expires Nov 19, 2:41 PM CST"

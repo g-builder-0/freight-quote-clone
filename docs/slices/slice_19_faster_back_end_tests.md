@@ -1,6 +1,6 @@
 # Slice 19: Faster back-end tests
 
-Status: Built (2026-12-09); awaiting Graham's approval of the commit, then the CI run. Chosen by Graham ("faster back-end tests") from the agent's menu after Slice 18.
+Status: Done (2026-12-09). Commit da46e0c; its CI run (48388403377) passed both jobs, the back-end job in 30 s (it was 4 m 57 s). Chosen by Graham ("faster back-end tests") from the agent's menu after Slice 18.
 
 ## Goal
 The back-end suite takes about 13 minutes on Graham's machine (769 tests, 769 seconds on 2026-12-09) and about 5 minutes on GitHub. Almost all of that is password hashing in the test setup, not the code under test. Make the suite much faster without changing the application or what the tests check.

@@ -156,6 +156,12 @@ class LimitsSerializer(serializers.Serializer):
     text = TextLimitsSerializer()
 
 
+class PickupDatesSerializer(serializers.Serializer):
+    """The response of `GET /api/pickup-dates/`: the next pickup dates the quote rules accept."""
+
+    dates = serializers.ListField(child=serializers.DateField())
+
+
 class ErrorDetailSerializer(serializers.Serializer):
     """The body of a 404, 409 or 503 response."""
 

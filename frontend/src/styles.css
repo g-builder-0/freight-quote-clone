@@ -1318,10 +1318,20 @@ button.link {
   color: var(--tag-text);
 }
 
-.shipment-status.status-picked_up,
-.shipment-status.status-in_transit {
+.shipment-status.status-booked {
+  background: var(--tag-bg);
+  color: var(--tag-text);
+}
+
+.shipment-status.status-picked_up {
   background: #fff1d6;
   color: #6b4200;
+}
+
+/* Slice 20 (D-098): in transit has its own colour; 8.88 to 1. */
+.shipment-status.status-in_transit {
+  background: #ece3f8;
+  color: #4a2a7a;
 }
 
 .shipment-status.status-delivered {
@@ -1462,4 +1472,19 @@ button.link {
   .contact-item .actions button {
     min-height: 44px;
   }
+}
+
+/* ---- Slice 20: quick pickup dates under the Pickup date box ---- */
+.pickup-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 14px;
+}
+
+/* The pressed choice is filled; white on --blue is 6.43 to 1. */
+button.secondary.choice[aria-pressed="true"],
+button.secondary.choice[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--blue);
+  color: #ffffff;
 }

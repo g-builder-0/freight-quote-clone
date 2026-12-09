@@ -64,6 +64,7 @@ EXPECTED_OPERATIONS = {
     ("POST", CANCEL),
     ("POST", "/api/class-preview/"),
     ("GET", "/api/limits/"),
+    ("GET", "/api/pickup-dates/"),  # Slice 20
     ("POST", PRICE_PREVIEW),
     ("POST", REGISTER),
     ("POST", LOGIN),
@@ -82,6 +83,7 @@ EXPECTED_OPERATIONS = {
 OPEN_OPERATIONS = {
     ("POST", "/api/class-preview/"),
     ("GET", "/api/limits/"),
+    ("GET", "/api/pickup-dates/"),
     ("POST", PRICE_PREVIEW),
     ("POST", REGISTER),
     ("POST", LOGIN),
@@ -181,11 +183,11 @@ class Slice4EventsSchemaTests(SignedInAPITestCase):
 
 
 class Case2OperationsTests(SignedInAPITestCase):
-    def test_exactly_these_27_operations_and_not_the_schema_endpoint(self):
+    def test_exactly_these_28_operations_and_not_the_schema_endpoint(self):
         paths = get_schema(self)["paths"]
         found = {(m.upper(), p) for p, item in paths.items() for m in METHODS if m in item}
         self.assertEqual(found, EXPECTED_OPERATIONS)
-        self.assertEqual(len(found), 27)
+        self.assertEqual(len(found), 28)
         self.assertNotIn(SCHEMA_URL, paths)
 
 
@@ -440,6 +442,7 @@ class Case7SuccessCodesTests(BookingApiBase):
             self.client.post("/api/class-preview/", preview_input(500, 48, 40, 48), format="json"),
         )
         record("GET", "/api/limits/", self.client.get("/api/limits/"))
+        record("GET", "/api/pickup-dates/", self.client.get("/api/pickup-dates/"))
         record(
             "POST",
             PRICE_PREVIEW,

@@ -12,6 +12,7 @@ import {
 } from "./fakeApi";
 
 export const LIMITS = "GET /api/limits/";
+export const PICKUP_DATES = "GET /api/pickup-dates/";
 export const CLASS_PREVIEW = "POST /api/class-preview/";
 export const PRICE_PREVIEW = "POST /api/price-preview/";
 export const CREATE = "POST /api/quote-requests/";
@@ -47,6 +48,8 @@ export const SAMPLE_BODY = {
 export function routes(extra: Record<string, Handler> = {}) {
   return {
     [LIMITS]: () => json(limitsBody),
+    // Slice 20: the next two valid pickup dates (Wed Dec 2 and Thu Dec 3, 2026).
+    [PICKUP_DATES]: () => json({ dates: ["2026-12-02", "2026-12-03"] }),
     [CLASS_PREVIEW]: () => json(classPreviewExample),
     [PRICE_PREVIEW]: () => json(pricePreviewExample),
     [CREATE]: () => json({ id: 7 }, 201),

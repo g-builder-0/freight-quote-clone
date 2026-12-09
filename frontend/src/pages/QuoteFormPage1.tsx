@@ -1,11 +1,13 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router";
+import { usePickupDates } from "../api/usePickupDates";
 import { CheckField, SelectField, TextField } from "../components/Fields";
 import HelpPopup from "../components/HelpPopup";
 import { generalMessages } from "../form/messages";
 import { STATES } from "../form/states";
 import { LOCATION_TYPES, type Address } from "../form/types";
 import { validatePage1 } from "../form/validate";
+import { dayLabel } from "../quotes/format";
 import Hero from "../components/Hero";
 import DraftNotice from "./DraftNotice";
 import { useForm } from "./formContext";
@@ -21,6 +23,29 @@ export function LostDetails() {
     navigate("/", { replace: true });
   }, [setNotice, navigate, restored]);
   return null;
+}
+
+// Quick pickup dates (Slice 20): the API's next two valid dates as buttons under the date box.
+// Pressing one fills the box; the shipper can still type any date. Nothing shows if the API's
+// answer is missing.
+function PickupChoices({ value, onPick }: { value: string; onPick: (date: string) => void }) {
+  const dates = usePickupDates();
+  if (dates.length === 0) return null;
+  return (
+    <div role="group" aria-label="Quick pickup dates" className="pickup-choices">
+      {dates.map((date, index) => (
+        <button
+          key={date}
+          type="button"
+          className="secondary choice"
+          aria-pressed={value === date}
+          onClick={() => onPick(date)}
+        >
+          {index === 0 ? `Next business day: ${dayLabel(date)}` : dayLabel(date)}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 function AddressGroup({
@@ -146,6 +171,10 @@ export default function QuoteFormPage1() {
           onChange={(v) => f.change((values) => ({ ...values, pickupDate: v }), "pickupDate")}
           onBlur={() => f.setProblem("pickupDate", validatePage1(f.values).pickupDate ?? null)}
           error={f.problems.pickupDate}
+        />
+        <PickupChoices
+          value={f.values.pickupDate}
+          onPick={(date) => f.change((values) => ({ ...values, pickupDate: date }), "pickupDate")}
         />
         <fieldset>
           <legend>Extra services</legend>

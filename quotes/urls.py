@@ -8,6 +8,7 @@ from .views import (
     CarrierUpdateView,
     ClassPreviewView,
     LimitsView,
+    PickupDatesView,
     PricePreviewView,
     QuoteRequestViewSet,
     QuoteViewSet,
@@ -28,5 +29,6 @@ urlpatterns = [
     path("carrier-updates/", CarrierUpdateView.as_view(), name="carrier-updates"),
     path("class-preview/", ClassPreviewView.as_view(), name="class-preview"),
     path("limits/", LimitsView.as_view(), name="limits"),
+    path("pickup-dates/", PickupDatesView.as_view(), name="pickup-dates"),
     path("price-preview/", PricePreviewView.as_view(), name="price-preview"),
 ]

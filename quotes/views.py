@@ -13,7 +13,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import contacts, models, serializers
+from . import contacts, models, pickup, serializers
 from .bill_of_lading import build_labels
 from .booking_filters import apply_filters, read_filters
 from .booking_service import BookingConflict, book_quote, cancel_booking, record_event
@@ -38,6 +38,7 @@ from .schema_serializers import (
     CancelBodySerializer,
     LabelsResponseSerializer,
     LimitsSerializer,
+    PickupDatesSerializer,
     PricePreviewResultSerializer,
     QuotesResponseSerializer,
     TrackingEventsResponseSerializer,
@@ -340,6 +341,23 @@ class ClassPreviewView(APIView):
         serializer.is_valid(raise_exception=True)
         unit = HandlingUnit(**serializer.validated_data)
         return Response(ClassPreviewResultSerializer(unit).data)
+
+
+class PickupDatesView(APIView):
+    """GET: the next pickup dates the quote rules accept, for the form's one-click choices
+    (Slice 20).
+
+    Holds no rule of its own: today comes from the function the quote validation uses and the
+    dates from `pickup.suggested_pickup_dates`, so the answer cannot disagree with the rules.
+    """
+
+    permission_classes = [AllowAny]  # reads the clock; touches no record
+
+    @extend_schema(responses={200: PickupDatesSerializer})
+    def get(self, request):
+        today = serializers.get_today()
+        dates = pickup.suggested_pickup_dates(today)
+        return Response(PickupDatesSerializer({"dates": dates}).data)
 
 
 class LimitsView(APIView):

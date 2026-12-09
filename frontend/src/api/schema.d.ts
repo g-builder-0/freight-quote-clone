@@ -263,6 +263,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pickup-dates/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description GET: the next pickup dates the quote rules accept, for the form's one-click choices
+         *     (Slice 20).
+         *
+         *     Holds no rule of its own: today comes from the function the quote validation uses and the
+         *     dates from `pickup.suggested_pickup_dates`, so the answer cannot disagree with the rules.
+         */
+        get: operations["pickup_dates_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/price-preview/": {
         parameters: {
             query?: never;
@@ -757,6 +780,10 @@ export interface components {
             phone?: string;
             /** Format: email */
             email?: string;
+        };
+        /** @description The response of `GET /api/pickup-dates/`: the next pickup dates the quote rules accept. */
+        PickupDates: {
+            dates: string[];
         };
         /**
          * @description Input for `POST /api/price-preview/`: the quote request fields that change the price.
@@ -1516,6 +1543,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Limits"];
+                };
+            };
+        };
+    };
+    pickup_dates_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PickupDates"];
                 };
             };
         };
