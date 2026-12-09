@@ -217,8 +217,10 @@ test("with a filter and nothing matching the page says so and can clear the filt
 // Case 16
 test("while the list loads there is a loading placeholder", async () => {
   let release: (response: Response) => void = () => {};
-  open({ [LIST]: () => new Promise<Response>((resolve) => (release = resolve)) });
+  const { api } = open({ [LIST]: () => new Promise<Response>((resolve) => (release = resolve)) });
   expect(await screen.findByText("Loading your shipments…")).toBeTruthy();
+  // The loading text shows before the request is sent; release only once it has been.
+  await waitFor(() => expect(api.count(LIST)).toBe(1));
   release(json(page([row(1)])));
   await screen.findByText("BK-000001");
 });

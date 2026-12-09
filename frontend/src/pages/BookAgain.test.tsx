@@ -130,7 +130,8 @@ test("the copied-from note goes away on reload (the draft is then just a kept dr
   fireEvent.click(await button("BK-000007"));
   await waitFor(() => expect(router.state.location.pathname).toBe("/"));
   expect(await screen.findByText(/We copied the route and items from BK-000007/)).toBeTruthy();
-  expect(router.state.location.state).toBeNull();
+  // The page removes the navigation state in an effect after it shows the note.
+  await waitFor(() => expect(router.state.location.state).toBeNull());
 });
 
 // Case 11

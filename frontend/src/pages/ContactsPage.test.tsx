@@ -191,6 +191,9 @@ test("loading shows the skeleton message; a failed load shows an error with Try 
     },
   });
   expect(await screen.findByText("Loading your contacts…")).toBeTruthy();
+  // The loading text shows before the request is sent; wait until it has been, or `answer` is
+  // still the empty placeholder and the 500 below is never delivered.
+  await waitFor(() => expect(calls).toBe(1));
   await act(async () => answer(json({}, 500)));
   expect(await screen.findByText("We could not load your saved contacts.")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));

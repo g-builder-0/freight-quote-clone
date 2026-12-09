@@ -99,6 +99,8 @@ test("while the saved contacts load there is no choice list and the form is usab
   expect(within(scope).queryByLabelText("Saved contacts")).toBeNull();
   typeContact(scope, DANA);
   expect(values(scope)).toEqual([DANA.name, DANA.phone, DANA.email]);
+  // Release only once the request has been sent, or `release` is still the empty placeholder.
+  await waitFor(() => expect(api.count(SAVED)).toBe(1));
   await act(async () => release(json(ENTRIES)));
   expect(await within(scope).findByLabelText("Saved contacts")).toBeTruthy();
   expect(api.count(SAVED)).toBe(1);

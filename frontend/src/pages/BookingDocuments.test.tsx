@@ -205,7 +205,8 @@ test("the barcode is drawn from the API's own string as a Code 128 barcode", asy
     JsBarcode(svg, text, { format: "CODE128", displayValue: false, width: 2, height: 60, margin: 0 });
     return svg.innerHTML;
   };
-  expect(drawn?.innerHTML).toBe(reference("TEST-STRING-9"));
+  // The barcode is drawn in an effect after the label shows, so wait for it.
+  await waitFor(() => expect(drawn?.innerHTML).toBe(reference("TEST-STRING-9")));
   expect(drawn?.innerHTML).not.toBe(reference("BK-000001-01-07"));
   expect(within(label).getByText("TEST-STRING-9")).toBeTruthy();
 });
