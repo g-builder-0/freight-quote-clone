@@ -148,6 +148,15 @@ Other commands, run in `frontend/`:
 
 `src/api/schema.d.ts` is generated and committed, so a fresh clone builds with no extra step. Do not edit it by hand: after the API description changes, run `npm run generate:types` and commit the result. A test fails if it is out of date. Only `src/api/client.ts` uses the request library, and a test checks that too.
 
+## Automatic checks on GitHub (Slice 18)
+Every push to `master` and every pull request runs the full checks on a clean GitHub machine (`.github/workflows/ci.yml`), and the result shows on the commit. There are two jobs that run side by side:
+- **Back end** (Python 3.13): `ruff check .`, `ruff format --check .`, `python manage.py makemigrations --check --dry-run` and `python manage.py test`.
+- **Front end** (Node 22, in `frontend/`): `npm ci`, `npm run typecheck`, `npm run lint`, `npm test` and `npm run build`.
+
+These are the same commands as in the "Definition of done" in CLAUDE.md, so passing them locally and passing on GitHub should mean the same thing. To read a run from a terminal: `gh run list`, then `gh run view <id> --log-failed`. You can also start one by hand from the Actions page on GitHub ("Run workflow").
+
+What it does not do: it deploys nothing; it runs on Linux only, while the project is developed on Windows; GitHub does not stop a merge when it fails (that needs a branch-protection setting, which is not part of the repository); and the back-end suite takes about 15 minutes. The workflow sets a throwaway `SECRET_KEY` because settings have no default and `.env` is not in the repository; it is not a secret. A test (`quotes/tests/test_ci_workflow.py`) checks that the workflow still runs every command above, with every action pinned to an exact commit, but only a real run shows that GitHub accepts the file.
+
 ## Known simplifications (on purpose)
 - Tariffs are invented and illustrative (3 carriers, 5 weight breaks), not real carrier rates.
 - Zone factor is 1.00 + 0.10 per difference in the first ZIP digit.

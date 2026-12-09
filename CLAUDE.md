@@ -6,16 +6,16 @@ All carriers, tariffs, fees and margins are SIMULATED and illustrative. No real 
 The numbered sections are Graham's universal rules for agentic projects. The project's own rules (commands, domain rules, conventions) add to them and do not replace them.
 
 ## Commands
-Graham runs these in the PyCharm venv on Windows (PowerShell). The agent's Linux workspace uses a separate venv at
-`$HOME/venvs/freight` (Python 3.13, same pinned requirements); it is session-local and may need recreating with
-`uv venv --python 3.13` + `uv pip install -r requirements.txt`. Never create a venv inside this folder from Linux.
+Graham runs these in the PyCharm venv on Windows (PowerShell). The same checks run on GitHub Actions
+(`.github/workflows/ci.yml`) on every push to `master` and every pull request. If a command in the definition of done
+changes, change the workflow and `quotes/tests/test_ci_workflow.py` in the same change.
 
 - Install: `pip install -r requirements-dev.txt`
 - Migrate: `python manage.py migrate`
 - Run server: `python manage.py runserver`
 - Tests: `python manage.py test`
 - Lint: `ruff check .` and format check `ruff format --check .` (config in ruff.toml)
-- Definition of done for any step: `python manage.py test` AND `ruff check .` both pass (and, for front-end work, the front-end checks below).
+- Definition of done for any step: `python manage.py test` AND `ruff check .` both pass (and, for front-end work, the front-end checks below). After the push, the CI run on GitHub must be green too (section 4).
 - API schema: `docs/openapi.yaml` is generated, never edited by hand. After any change that affects the API (a view, a serializer, a limit, a status code), regenerate it with `python manage.py spectacular --file docs/openapi.yaml` and commit it with the change. A test fails if it is out of date.
 - Front end (`frontend/`, React + TypeScript + Vite; run in `frontend/`; on Windows PowerShell use `npm.cmd` if scripts are blocked): `npm ci`, `npm run dev` (proxies `/api` to Django on port 8000), `npm run build`, `npm run typecheck`, `npm run lint`, `npm test`.
 - Front-end types: `frontend/src/api/schema.d.ts` is generated from `docs/openapi.yaml` and committed; never edit it by hand. After `docs/openapi.yaml` changes, run `npm run generate:types` and commit the result. A test fails if it is out of date.
@@ -62,7 +62,7 @@ When you do ask:
 - Never force-push, rewrite published history or skip hooks unless Graham asks for it in that message.
 - Never open or update a pull request, issue or comment on a repository Graham does not own unless he asks for that specific action. A branch or fork he owns is fine.
 - `.claude/settings.json` makes `git commit` and `git push` prompt for approval. Keep it that way; this file is guidance, that file is enforced.
-- After the push, clone the remote into a clean folder and run the full checks there; report the result. This tests what is actually in the repository, not the working copy.
+- After the push, verify what is actually in the repository, not the working copy. If the project has CI, read its result (`gh run list`, then `gh run view <id> --log-failed` on a failure) and report it. If it has none, clone the remote into a clean folder, run the full checks there, and report the result.
 
 ## 5. Code and dependency standards
 - Pin every dependency to an exact version and commit the lock file.
@@ -84,6 +84,7 @@ When you do ask:
 - Lead with the answer or the result. Keep replies short and in plain language, with details only when asked.
 - One question at a time; one terminal command at a time when Graham will run them.
 - Do not narrate each step. Report what was done, what was verified, and what Graham needs to decide.
+- Slice reports: give one comprehensive but concise explanation of at most 150 words (hard ceiling 200). Cover what was built and why, anything that changed behavior beyond the spec, and anything that needs my decision. I will ask follow-up questions on any part that is unclear, so do not pre-explain concepts. The commit message, the decision rows and the file list are not counted and may be as long as they need to be.
 - If Graham says to "stash" a set of topics, keep them in the conversation only (no files) and answer one at a time as he picks them.
 
 ## 8. Project organization (Anthropic's Claude Code layout)
