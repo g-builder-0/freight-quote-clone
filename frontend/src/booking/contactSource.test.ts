@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { clearContactSource, contactSourceKey, loadContactSource, saveContactSource } from "./contactSource";
 
-const NOW = new Date("2026-12-06T10:00:00-06:00");
+const NOW = new Date(2026, 11, 6, 10, 0, 0); // local clock parts, so the test does not depend on the time zone
 const DAY = 24 * 60 * 60 * 1000;
 const EMAIL = "dana@example.com";
 

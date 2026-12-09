@@ -20,7 +20,7 @@ process.env.TZ = "America/Chicago";
 
 // Cases 1 to 8 of docs/slices/slice_11_keep_draft_and_book_again.md. "Today" is Tuesday 10
 // November 2026, so the tests' pickup date of 16 November is still ahead.
-const TODAY = new Date("2026-11-10T12:00:00-06:00");
+const TODAY = new Date(2026, 10, 10, 12, 0, 0); // local clock parts, so the test does not depend on the time zone
 const KEPT = "We kept the details you were typing.";
 const KEY = draftKey(SHIPPER);
 
@@ -163,7 +163,7 @@ test("a session that expires while typing keeps the draft for when they sign bac
 test("a draft older than 7 days is ignored; a past pickup date is blanked and the rest kept", async () => {
   const old = emptyForm();
   old.origin.city = "Reno";
-  saveDraft(SHIPPER, { values: old, page1Done: false }, new Date("2026-11-02T12:00:00-06:00"));
+  saveDraft(SHIPPER, { values: old, page1Done: false }, new Date(2026, 10, 2, 12, 0, 0));
   setup();
   expect(await city()).toBe("");
   expect(localStorage.getItem(KEY)).toBeNull();

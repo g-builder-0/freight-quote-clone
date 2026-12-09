@@ -3,7 +3,9 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { clearDraft, draftKey, isBlank, loadDraft, saveDraft } from "./draft";
 import { emptyForm, emptyItem, type FormValues } from "./types";
 
-const NOW = new Date("2026-12-05T18:00:00-06:00");
+// Built from local clock parts: the code compares dates in the machine's own time zone, so a fixed
+// UTC offset here made this test pass in Central time and fail on GitHub's UTC machines.
+const NOW = new Date(2026, 11, 5, 18, 0, 0);
 const DAY = 24 * 60 * 60 * 1000;
 const EMAIL = "dana@example.com";
 
